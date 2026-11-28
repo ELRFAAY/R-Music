@@ -44,8 +44,32 @@ class MainActivity : AbsCastActivity() {
         const val EXPAND_PANEL = "expand_panel"
     }
 
+    /** Offers the stack trace of the last crash, once, so it can be sent for fixing. */
+    private fun offerLastCrash() {
+        val f = java.io.File(filesDir, "last_crash.txt")
+        if (!f.exists()) return
+        val text = try { f.readText() } catch (e: Exception) { return }
+        f.delete()
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.last_crash_title)
+            .setMessage(text.take(1500))
+            .setPositiveButton(R.string.last_crash_share) { _, _ ->
+                startActivity(
+                    android.content.Intent.createChooser(
+                        android.content.Intent(android.content.Intent.ACTION_SEND)
+                            .setType("text/plain")
+                            .putExtra(android.content.Intent.EXTRA_TEXT, text),
+                        null
+                    )
+                )
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        offerLastCrash()
         setTaskDescriptionColorAuto()
         hideStatusBar()
         updateTabs()

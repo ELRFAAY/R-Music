@@ -57,6 +57,17 @@ class App : Application() {
         // setting Error activity
         CaocConfig.Builder.create().errorActivity(ErrorActivity::class.java)
             .restartActivity(MainActivity::class.java).apply()
+        // Keep the last crash on disk so the app can offer it for sharing at the next start.
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            try {
+                java.io.File(filesDir, "last_crash.txt").writeText(
+                    java.util.Date().toString() + " thread=" + t.name + "\n" + android.util.Log.getStackTraceString(e)
+                )
+            } catch (_: Throwable) {
+            }
+            previous?.uncaughtException(t, e)
+        }
 
         // Set Default values for now playing preferences
         // This will reduce startup time for now playing settings fragment as Preference listener of AbsSlidingMusicPanelActivity won't be called

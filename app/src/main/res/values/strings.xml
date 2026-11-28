@@ -766,4 +766,6 @@
     <string name="hidden_from_songs_toast">Hidden from the Songs list (still in folders and playlists)</string>
     <string name="hidden_songs">Hidden songs</string>
     <string name="hidden_songs_apply">Show again</string>
+    <string name="last_crash_title">The app closed last time</string>
+    <string name="last_crash_share">Share the error</string>
 </resources>
