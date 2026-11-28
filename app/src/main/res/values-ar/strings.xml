@@ -760,4 +760,6 @@
     <string name="pref_season_theme_style_title">شكل المشهد</string>
     <string name="season_style_classic">المشاهد الكلاسيكية</string>
     <string name="season_style_tree">شجرة المواسم</string>
+    <string name="last_crash_title">التطبيق اتقفل المرة اللي فاتت</string>
+    <string name="last_crash_share">مشاركة الخطأ</string>
 </resources>
