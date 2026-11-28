@@ -100,7 +100,7 @@ class SeasonBackgroundView @JvmOverloads constructor(
 
     /** The built-in, code-drawn animated scene of a season (used when no file was picked for it). */
     fun setScene(season: Season) {
-        val newKey = "builtin:${season.name}"
+        val newKey = "builtin:${season.name}:${code.name.monkey.retromusic.util.PreferenceUtil.seasonTreeStyle}"
         if (newKey == key) return
         clearMedia()
         source = null

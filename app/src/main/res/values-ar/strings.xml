@@ -762,4 +762,8 @@
     <string name="season_style_tree">شجرة المواسم</string>
     <string name="last_crash_title">التطبيق اتقفل المرة اللي فاتت</string>
     <string name="last_crash_share">مشاركة الخطأ</string>
+    <string name="pref_season_tree_title">شكل الشجرة</string>
+    <string name="season_tree_art">شجرة بالصور (الجديدة)</string>
+    <string name="season_tree_drawn">شجرة مرسومة (القديمة)</string>
+    <string name="season_tree_none">بدون شجرة</string>
 </resources>

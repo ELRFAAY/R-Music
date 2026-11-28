@@ -42,4 +42,18 @@
         <item>classic</item>
         <item>tree</item>
     </string-array>
+    <string name="pref_season_tree_title">Tree style</string>
+    <string name="season_tree_art">Art tree (new)</string>
+    <string name="season_tree_drawn">Drawn tree (old)</string>
+    <string name="season_tree_none">No tree</string>
+    <string-array name="pref_season_tree_titles">
+        <item>@string/season_tree_art</item>
+        <item>@string/season_tree_drawn</item>
+        <item>@string/season_tree_none</item>
+    </string-array>
+    <string-array name="pref_season_tree_values" translatable="false">
+        <item>art</item>
+        <item>drawn</item>
+        <item>none</item>
+    </string-array>
 </resources>

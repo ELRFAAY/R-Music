@@ -906,6 +906,11 @@ object PreferenceUtil {
         set(value) = sharedPreferences.edit { putBoolean(SeasonTheme.ENABLED, value) }
 
     /** [SeasonTheme.AUTO] (follow the month) or a [Season] name, to preview a season. */
+    /** The tree of the season theme: "art" (the full-screen pictures), "drawn" (the earlier code-drawn tree) or "none". */
+    var seasonTreeStyle: String
+        get() = sharedPreferences.getString("season_tree_style", "art") ?: "art"
+        set(v) = sharedPreferences.edit { putString("season_tree_style", v) }
+
     var seasonThemeForce: String
         get() = sharedPreferences.getString(SeasonTheme.FORCE, SeasonTheme.AUTO) ?: SeasonTheme.AUTO
         set(value) = sharedPreferences.edit { putString(SeasonTheme.FORCE, value) }

@@ -3,6 +3,7 @@ package code.name.monkey.retromusic.views
 import android.content.Context
 import android.graphics.Canvas
 import android.view.View
+import code.name.monkey.retromusic.util.PreferenceUtil
 import code.name.monkey.retromusic.util.Season
 
 /**
@@ -16,14 +17,23 @@ internal class SeasonSceneView(context: Context, season: Season, treeState: Int?
     private val treeScene: SeasonTreeScene? =
         if (treeState != null) SeasonTreeScene(context, season, treeState) else null
     /** The tree around the player cover, merged into the classic scene (not used with a picked tree style). */
-    private val coverTree: SeasonArtTree? = if (treeState == null) SeasonArtTree(context, season) else null
+    private val style = PreferenceUtil.seasonTreeStyle
+    private val coverTree: SeasonArtTree? =
+        if (treeState == null && style == "art") SeasonArtTree(context, season) else null
+    /** The earlier code-drawn tree, kept as a choice ("drawn"). */
+    private val drawnTree: SeasonCoverTree? =
+        if (treeState == null && style == "drawn") SeasonCoverTree(season) else null
 
     init {
-        scene?.overlay = { c, t, dt -> coverTree?.draw(c, t, dt) }
+        scene?.overlay = { c, t, dt ->
+            coverTree?.draw(c, t, dt)
+            drawnTree?.draw(c, t, dt)
+        }
     }
 
     fun setCover(cx: Float, cy: Float, r: Float) {
         coverTree?.setCover(cx, cy, r)
+        drawnTree?.setCover(cx, cy, r)
     }
 
     private var running = false
@@ -52,6 +62,7 @@ internal class SeasonSceneView(context: Context, season: Season, treeState: Int?
         super.onSizeChanged(w, h, oldw, oldh)
         scene?.resize(w, h)
         coverTree?.resize(w, h)
+        drawnTree?.resize(w, h)
         treeScene?.resize(w, h)
     }
 
