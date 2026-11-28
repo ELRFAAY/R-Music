@@ -16,7 +16,7 @@ internal class SeasonSceneView(context: Context, season: Season, treeState: Int?
     private val treeScene: SeasonTreeScene? =
         if (treeState != null) SeasonTreeScene(context, season, treeState) else null
     /** The tree around the player cover, merged into the classic scene (not used with a picked tree style). */
-    private val coverTree: SeasonCoverTree? = if (treeState == null) SeasonCoverTree(season) else null
+    private val coverTree: SeasonArtTree? = if (treeState == null) SeasonArtTree(context, season) else null
 
     init {
         scene?.overlay = { c, t, dt -> coverTree?.draw(c, t, dt) }
@@ -68,6 +68,7 @@ internal class SeasonSceneView(context: Context, season: Season, treeState: Int?
     override fun onDetachedFromWindow() {
         removeCallbacks(ticker)
         treeScene?.release()
+        coverTree?.release()
         super.onDetachedFromWindow()
     }
 
