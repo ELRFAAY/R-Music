@@ -570,3 +570,9 @@ Owner's decision: the Canvas scenes of Session 26 (`SeasonScene.kt`: cabin, suns
 - Keyed with `design/season_tree/tools/keylib.py` (the green is ~ (12,247,5) on these), saved as lossy WebP in `app/src/main/res/drawable-nodpi/tree2_<season>_<n>.webp` (~1.9 MB).
 - New `views/SeasonArtTree.kt` replaces the code-drawn `SeasonCoverTree.kt` (deleted): the picture is scaled/moved so the round gap in the tree sits on the cover (`setCover` cx/cy/r from the player; scale = r*1.12/holeR), the trunk runs off the bottom edge, with a 0.35 degree sway. Gap geometry is hard-coded per picture family in `pick()` (768x1376 images: hole centre y 502 px, r 219 px; spring_3 688x1536: y 568, r 236). If limbs do not wrap the cover on the phone, tune `1.12` and those numbers.
 - The state follows the date through `SeasonTheme.treeState`. Old `SeasonTreeScene` + its art are still unused in the repo.
+
+## OWNER DECISION (2026-11-29): the picture-based season tree is REJECTED
+- The owner looked at the result of the tree made from his generated art (`SeasonArtTree`, style "art") and it is not what he had in mind (he could not describe what he wants). He turned it off and keeps using the style drawn in code (the "drawn" choice of the season style setting).
+- Do NOT spend more time on the picture tree, its art folder (`design/season_tree/`), or new art prompts unless he asks again. Do not delete the code or the art either; just leave the choice available. If he later explains what he pictures, ask for a reference image or a short description first.
+- Also noted in this session: the stats "number dropped" report was only the 7-day period moving (he had not picked 30 days / all). Nothing was changed in the stats. Idea if he wants it: remember the chosen period instead of resetting to 7 days.
+
