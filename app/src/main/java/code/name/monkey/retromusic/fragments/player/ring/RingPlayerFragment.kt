@@ -93,6 +93,10 @@ class RingPlayerFragment : AbsPlayerFragment(R.layout.fragment_ring_player),
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentRingPlayerBinding.bind(view)
         updateSnow()
+        binding.timePill.setOnClickListener {
+            PreferenceUtil.muzioTimeRemaining = !PreferenceUtil.muzioTimeRemaining
+            updateTimePill()
+        }
 
         binding.playerToolbar.apply {
             inflateMenu(R.menu.menu_player)
@@ -791,6 +795,27 @@ class RingPlayerFragment : AbsPlayerFragment(R.layout.fragment_ring_player),
         if (total > 0) b.progressRing.max = total.toFloat()
         if (!isSeeking && !coverDragging) b.progressRing.progress = progress.toFloat().coerceIn(0f, b.progressRing.max)
         b.ringLyrics.updateTime(progress.toLong())
+        lastProgressMs = progress
+        lastTotalMs = total
+        updateTimePill()
+    }
+
+    private var lastProgressMs = 0
+    private var lastTotalMs = 0
+
+    /** elapsed / total, or -remaining / total after a tap on the pill. */
+    private fun updateTimePill() {
+        val pill = _binding?.timePill ?: return
+        pill.isVisible = !showingLyrics
+        val total = code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(lastTotalMs.toLong())
+        val first = if (PreferenceUtil.muzioTimeRemaining) {
+            "-" + code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(
+                (lastTotalMs - lastProgressMs).coerceAtLeast(0).toLong()
+            )
+        } else {
+            code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(lastProgressMs.toLong())
+        }
+        pill.text = "$first / $total"
     }
 
     override fun onProgressChanged(

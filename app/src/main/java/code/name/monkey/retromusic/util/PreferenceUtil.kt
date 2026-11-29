@@ -1087,6 +1087,11 @@ object PreferenceUtil {
             .split('\n').filter { it.isNotEmpty() }.toSet()
         set(v) = sharedPreferences.edit { putString("favorite_artists", v.joinToString("\n")) }
 
+    /** Muzio time pill: false = elapsed / total, true = -remaining / total (tap the pill). */
+    var muzioTimeRemaining: Boolean
+        get() = sharedPreferences.getBoolean("muzio_time_remaining", false)
+        set(v) = sharedPreferences.edit { putBoolean("muzio_time_remaining", v) }
+
     /** Muzio theme: tools hidden behind the arrow (only prev/play/next + heart stay). */
     var muzioToolsHidden: Boolean
         get() = sharedPreferences.getBoolean("muzio_tools_hidden", false)

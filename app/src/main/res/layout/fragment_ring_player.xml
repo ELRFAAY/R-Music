@@ -264,6 +264,27 @@
     </code.name.monkey.retromusic.views.CoverGestureLayout>
 
     <!-- First-use hint, shown once over the cover -->
+    <!-- Time pill at the bottom middle of the cover: elapsed / total, tap = remaining (negative) -->
+    <TextView
+        android:id="@+id/timePill"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="26dp"
+        android:background="@drawable/bg_ring_time_pill"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="5dp"
+        android:textColor="@color/md_white_1000"
+        android:textDirection="ltr"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="@id/ringCoverArea"
+        app:layout_constraintEnd_toEndOf="@id/ringCoverArea"
+        app:layout_constraintStart_toStartOf="@id/ringCoverArea"
+        tools:text="01:23 / 03:45" />
+
     <TextView
         android:id="@+id/swipeHint"
         android:layout_width="wrap_content"
@@ -376,13 +397,14 @@
         app:layout_constraintTop_toBottomOf="@id/titleGuide"
         tools:text="Song title" />
 
-    <LinearLayout
+    <!-- Constrained, not a plain row: a long artist list is cut with "..." and the lyrics chip stays on screen -->
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/artistRow"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
         android:layout_marginTop="6dp"
-        android:gravity="center"
-        android:orientation="horizontal"
+        android:layout_marginEnd="16dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/ringTitle">
@@ -395,6 +417,11 @@
             android:maxLines="1"
             android:textColor="#CCFFFFFF"
             android:textSize="15sp"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintEnd_toStartOf="@id/lyricsChip"
+            app:layout_constraintHorizontal_chainStyle="packed"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
             tools:text="Artist" />
 
         <TextView
@@ -407,8 +434,12 @@
             android:paddingVertical="2dp"
             android:text="@string/lyrics"
             android:textColor="@color/md_white_1000"
-            android:textSize="11sp" />
-    </LinearLayout>
+            android:textSize="11sp"
+            app:layout_constraintBottom_toBottomOf="@id/ringArtist"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@id/ringArtist"
+            app:layout_constraintTop_toTopOf="@id/ringArtist" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <LinearLayout
         android:id="@+id/controlsRow"

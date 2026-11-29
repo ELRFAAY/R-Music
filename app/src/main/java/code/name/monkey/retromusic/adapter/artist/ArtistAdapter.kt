@@ -119,12 +119,6 @@ class ArtistAdapter(
         if (dataSet.getOrNull(position)?.id == FAVORITES_CARD_ID) VIEW_TYPE_FAVORITES else 0
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        if (viewType == VIEW_TYPE_FAVORITES) {
-            return createViewHolder(
-                LayoutInflater.from(activity)
-                    .inflate(R.layout.item_favorite_artists_card, parent, false)
-            )
-        }
         val view =
             try {
                 LayoutInflater.from(activity).inflate(itemLayoutRes, parent, false)
@@ -142,7 +136,7 @@ class ArtistAdapter(
         val artist = dataSet[position]
         if (artist.id == FAVORITES_CARD_ID) {
             bindPileCard(holder, rawDataSet.filter { it.name in PreferenceUtil.favoriteArtists },
-                activity.getString(R.string.favorite_artists) + " (${PreferenceUtil.favoriteArtists.size})")
+                activity.getString(R.string.favorite_artists)) // the count is the badge on the pile
             return
         }
         val isChecked = isChecked(artist)
@@ -238,7 +232,7 @@ class ArtistAdapter(
         val border = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xE6FFFFFF.toInt() }
         val angles = floatArrayOf(0f, -9f, 8f, -16f)
         val shifts = floatArrayOf(0f, -0.04f, 0.04f, -0.02f)
-        val card = size * 0.78f
+        val card = size * 0.86f // the pile fills the picture area
         for (k in bitmaps.size - 1 downTo 0) {
             val saved = canvas.save()
             canvas.rotate(angles[k], size / 2f, size / 2f)

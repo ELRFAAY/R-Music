@@ -587,3 +587,10 @@ Owner's decision: the Canvas scenes of Session 26 (`SeasonScene.kt`: cabin, suns
 ## BRANCH CHANGE (2026-11-29): from now on work on `r-00-5313`
 - Created from `claude/backup-listening-data` at 3e797db (nothing lost). All accounts use `r-00-5313`; the old branch is frozen. The CI workflow now also builds pushes to `r-00-5313`. See the box at the top for the rules. Next step: whatever the owner asks; check the newest entries above first.
 
+
+### Session 33 (2026-11-29 night, branch r-00-5313): favorites card, favorites options, Muzio artist name, Muzio time pill (written, NOT built, NOT seen on a phone)
+- Favorites card: the 11-27 merge had brought back `onCreateViewHolder` inflating the old narrow row `item_favorite_artists_card` (32 dp picture, title cut to "الف..."). Removed that branch: the card is a normal artist cell again (the layout chosen for the list), so the wall-style pile fills the picture area (pile drawn at 86 % of the cell, was 78 %). Title is now just "الفنانين المفضلين"; the count is the badge on the pile. Files: `adapter/artist/ArtistAdapter.kt`. The layout `item_favorite_artists_card.xml` is unused now.
+- Favorites options sheet (style / columns / sort): one rounded card per group (colorSurfaceVariant), 19 sp group title, 17 sp radio rows 52 dp high, 14 dp between the groups. File: `fragments/artists/ArtistsFragment.kt` (`showFavoritesOptions`).
+- Muzio: a long artist list no longer leaves the screen. `artistRow` is now a ConstraintLayout (artist `wrap_content` + `layout_constrainedWidth`, packed chain with the lyrics chip), so the name ends with "..." and the "كلمات الأغنية" chip always stays visible. File: `layout/fragment_ring_player.xml`.
+- Muzio: time pill at the bottom middle of the cover (`timePill`, `bg_ring_time_pill`): "elapsed / total"; a tap switches to "-remaining / total" (pref `muzio_time_remaining`, remembered). Hidden while the lyrics are shown. File: `RingPlayerFragment.kt` (`updateTimePill`, called from `onUpdateProgressViews`).
+- Next: owner says "build" -> push without [skip ci] (or an empty commit) and read the Fast APK annotations if red; he looks at the four items on the phone.

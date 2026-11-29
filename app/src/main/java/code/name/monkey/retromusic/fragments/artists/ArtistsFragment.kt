@@ -136,31 +136,57 @@ class ArtistsFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, Gri
         val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
         val column = android.widget.LinearLayout(ctx).apply {
             orientation = android.widget.LinearLayout.VERTICAL
-            val pad = (16 * d).toInt()
+            val pad = (18 * d).toInt()
             setPadding(pad, pad, pad, pad)
         }
         fun section(title: Int, options: List<Pair<String, Boolean>>, onPick: (Int) -> Unit) {
-            column.addView(android.widget.TextView(ctx).apply {
+            // one rounded card per option group, with space between the groups
+            val card = com.google.android.material.card.MaterialCardView(ctx).apply {
+                radius = 20 * d
+                cardElevation = 0f
+                setCardBackgroundColor(
+                    com.google.android.material.color.MaterialColors.getColor(
+                        ctx, com.google.android.material.R.attr.colorSurfaceVariant, 0
+                    )
+                )
+            }
+            val inner = android.widget.LinearLayout(ctx).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                val p = (18 * d).toInt()
+                setPadding(p, (14 * d).toInt(), p, (10 * d).toInt())
+            }
+            inner.addView(android.widget.TextView(ctx).apply {
                 setText(title)
-                textSize = 16f
+                textSize = 19f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setPadding(0, (8 * d).toInt(), 0, (4 * d).toInt())
+                setPadding(0, 0, 0, (6 * d).toInt())
             })
             val group = android.widget.RadioGroup(ctx)
             options.forEachIndexed { i, (label, checked) ->
                 group.addView(android.widget.RadioButton(ctx).apply {
                     id = View.generateViewId()
                     text = label
+                    textSize = 17f
+                    minHeight = (52 * d).toInt()
+                    setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
                     isChecked = checked
                     tag = i
-                })
+                }, android.widget.RadioGroup.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                ))
             }
             group.setOnCheckedChangeListener { g, checkedId ->
                 val i = g.findViewById<View>(checkedId)?.tag as? Int ?: return@setOnCheckedChangeListener
                 onPick(i)
                 onChange()
             }
-            column.addView(group)
+            inner.addView(group)
+            card.addView(inner)
+            column.addView(card, android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (14 * d).toInt() })
         }
         val styles = listOf(
             R.string.normal to R.layout.item_grid,
