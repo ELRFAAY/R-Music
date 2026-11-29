@@ -765,5 +765,5 @@
     <string name="pref_season_tree_title">شكل الشجرة</string>
     <string name="season_tree_art">شجرة بالصور (الجديدة)</string>
     <string name="season_tree_drawn">شجرة مرسومة (القديمة)</string>
-    <string name="season_tree_none">بدون شجرة</string>
+    <string name="season_tree_none">الشكل القديم (الخلفية المرسومة بالكود، بدون شجرة)</string>
 </resources>

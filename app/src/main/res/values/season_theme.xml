@@ -45,7 +45,7 @@
     <string name="pref_season_tree_title">Tree style</string>
     <string name="season_tree_art">Art tree (new)</string>
     <string name="season_tree_drawn">Drawn tree (old)</string>
-    <string name="season_tree_none">No tree</string>
+    <string name="season_tree_none">Old look (code-drawn background, no tree)</string>
     <string-array name="pref_season_tree_titles">
         <item>@string/season_tree_art</item>
         <item>@string/season_tree_drawn</item>

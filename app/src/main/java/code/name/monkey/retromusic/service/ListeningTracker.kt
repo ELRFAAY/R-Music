@@ -57,6 +57,10 @@ class ListeningTracker {
         return finished
     }
 
+    /** The session so far without closing it (null when too short); used for crash-safe checkpoints. */
+    @Synchronized
+    fun peek(): ListeningEventEntity? = buildEvent()
+
     private fun start() {
         if (running || song.id == Song.emptySong.id) return
         running = true

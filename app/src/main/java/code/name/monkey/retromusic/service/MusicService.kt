@@ -311,6 +311,7 @@ class MusicService : MediaBrowserServiceCompat(),
     private var isForeground = false
     override fun onCreate() {
         super.onCreate()
+        recoverCheckpoint()
         code.name.monkey.retromusic.vocal.VocalSeparator.onStemReady = { songId ->
             uiThreadHandler?.post {
                 if (currentSong.id == songId && code.name.monkey.retromusic.vocal.VocalSeparator.vocalMode) {
@@ -394,6 +395,7 @@ class MusicService : MediaBrowserServiceCompat(),
         listeningTracker.flush()?.let { event ->
             CoroutineScope(Job() + IO).launch { listeningEventDao.insert(event) }
         }
+        clearCheckpoint()
         quit()
         releaseResources()
         serviceScope.cancel()
@@ -1183,6 +1185,7 @@ class MusicService : MediaBrowserServiceCompat(),
                 }
                 songPlayCountHelper.notifyPlayStateChanged(isPlaying)
                 listeningTracker.onPlayStateChanged(isPlaying)
+                if (isPlaying) startCheckpoints()
                 playingNotification?.setPlaying(isPlaying)
                 startForegroundOrNotify()
                 if (isPlaying) startNotificationTicker()
@@ -1217,6 +1220,7 @@ class MusicService : MediaBrowserServiceCompat(),
                 savePositionInTrack()
                 // Closed here, on the calling thread, so the timing is not skewed by IO latency.
                 val finishedListening = listeningTracker.onSongChanged(currentSong, isPlaying)
+                clearCheckpoint()
                 serviceScope.launch(IO) {
                     finishedListening?.let { listeningEventDao.insert(it) }
                     val currentSong = currentSong
@@ -1261,6 +1265,51 @@ class MusicService : MediaBrowserServiceCompat(),
     }
 
     private var notificationTick = 0
+
+    // The listening time of the running song is only saved when the song changes or the service ends.
+    // If the app is killed or crashes meanwhile that time was lost (stats stuck), so the session so
+    // far is written to preferences every 15 s and saved as an event at the next start.
+    private val checkpointPrefs get() = getSharedPreferences("listening_checkpoint", MODE_PRIVATE)
+
+    private val checkpointRunnable = object : Runnable {
+        override fun run() {
+            if (isQuitting || !isPlaying) return
+            listeningTracker.peek()?.let { e ->
+                checkpointPrefs.edit().putString(
+                    "event",
+                    org.json.JSONObject().put("id", e.songId).put("t", e.title).put("a", e.artistName)
+                        .put("al", e.albumName).put("d", e.duration).put("at", e.playedAt)
+                        .put("ms", e.listenedMs).toString()
+                ).apply()
+            }
+            uiThreadHandler?.postDelayed(this, 15_000)
+        }
+    }
+
+    private fun startCheckpoints() {
+        uiThreadHandler?.removeCallbacks(checkpointRunnable)
+        uiThreadHandler?.postDelayed(checkpointRunnable, 15_000)
+    }
+
+    private fun clearCheckpoint() {
+        checkpointPrefs.edit().remove("event").apply()
+    }
+
+    /** Saves the session of a run that ended without being saved (app killed or crashed). */
+    private fun recoverCheckpoint() {
+        val raw = checkpointPrefs.getString("event", null) ?: return
+        clearCheckpoint()
+        try {
+            val o = org.json.JSONObject(raw)
+            val e = code.name.monkey.retromusic.db.ListeningEventEntity(
+                songId = o.getLong("id"), title = o.getString("t"), artistName = o.getString("a"),
+                albumName = o.getString("al"), duration = o.getLong("d"), playedAt = o.getLong("at"),
+                listenedMs = o.getLong("ms")
+            )
+            CoroutineScope(Job() + IO).launch { listeningEventDao.insert(e) }
+        } catch (_: Exception) {
+        }
+    }
 
     /** Self-heal: the notification can vanish (system trimmed it, SystemUI reset) while the song keeps playing. */
     private fun restoreNotificationIfMissing() {
