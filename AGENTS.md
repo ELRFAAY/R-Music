@@ -1,3 +1,5 @@
+> **Branch rule (owner, 2026-11-29):** all work goes on the single shared branch `r-00-5313` (not on `claude/*`). Fetch and fast-forward first, read the end of `R_MUSIC_HANDOFF.md`, commit + push + log every finished step there. Details at the top of `R_MUSIC_HANDOFF.md`.
+
 # AGENTS.md
 
 Guidance for coding agents working in this repository.

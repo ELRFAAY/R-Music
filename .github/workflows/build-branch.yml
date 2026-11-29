@@ -2,7 +2,7 @@ name: Build APKs (feature branches)
 
 on:
   push:
-    branches: [ 'claude/**' ]
+    branches: [ 'claude/**', 'r-00-5313' ]
   workflow_dispatch:
 
 # Two independent jobs that run at the same time: the debug APK and the fast (optimised, R8)
