@@ -249,7 +249,7 @@ internal class SeasonTreeScene(
     private fun initParticles() {
         particles.clear()
         val count = when (season) {
-            Season.SPRING -> intArrayOf(0, 10, 24)[(state - 1).coerceIn(0, 2)]
+            Season.SPRING -> intArrayOf(8, 14, 24)[(state - 1).coerceIn(0, 2)] // petals fall all the time
             Season.AUTUMN -> intArrayOf(6, 16, 16, 8, 0)[(state - 1).coerceIn(0, 4)]
             Season.WINTER -> intArrayOf(18, 26, 32)[(state - 1).coerceIn(0, 2)]
             Season.SUMMER -> 0
@@ -314,7 +314,7 @@ internal class SeasonTreeScene(
     @DrawableRes
     private fun groundRes(): Int = when (season) {
         Season.SPRING -> pick(state, R.drawable.ground_spring_1, R.drawable.ground_spring_2, R.drawable.ground_spring_2)
-        Season.SUMMER -> pick(state, R.drawable.ground_summer_1, R.drawable.ground_summer_2)
+        Season.SUMMER -> R.drawable.ground_summer_1 // the dry, cracked earth (summer_2 is sand dunes)
         Season.AUTUMN -> pick(
             state, R.drawable.ground_autumn_1, R.drawable.ground_autumn_2, R.drawable.ground_autumn_3,
             R.drawable.ground_autumn_4, R.drawable.ground_autumn_5
