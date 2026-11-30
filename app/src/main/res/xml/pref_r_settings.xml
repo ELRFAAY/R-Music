@@ -229,5 +229,11 @@
             android:summary="@string/pref_system_player_notification_summary"
             android:title="@string/pref_system_player_notification_title"
             app:icon="@drawable/ic_notification" />
+        <androidx.preference.Preference
+            android:key="battery_unrestricted"
+            android:layout="@layout/list_item_view"
+            android:summary="@string/r_battery_summary"
+            android:title="@string/r_battery_title"
+            app:icon="@drawable/ic_notification" />
     </code.name.monkey.appthemehelper.common.prefs.supportv7.ATEPreferenceCategory>
 </androidx.preference.PreferenceScreen>

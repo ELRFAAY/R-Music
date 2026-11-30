@@ -766,4 +766,15 @@
     <string name="season_tree_art">شجرة بالصور (الجديدة)</string>
     <string name="season_tree_drawn">شجرة مرسومة (القديمة)</string>
     <string name="season_tree_none">الشكل القديم (الخلفية المرسومة بالكود، بدون شجرة)</string>
+    <string name="backup_choose_contents">ما الذي تريد نسخه احتياطيًا؟</string>
+    <string name="backup_next">التالي</string>
+    <string name="backup_preset_all">كل حاجة</string>
+    <string name="backup_preset_stats">الإحصائيات فقط</string>
+    <string name="backup_preset_playlists">القوائم فقط</string>
+    <string name="backup_preset_settings">الإعدادات فقط</string>
+    <string name="backup_preset_lyrics">الكلمات فقط</string>
+    <string name="backup_preset_custom">اختيار مخصص…</string>
+    <string name="r_battery_title">إبقاء المشغّل شغّالًا (البطارية)</string>
+    <string name="r_battery_summary">اضغط واسمح، حتى لا يقتل الهاتف إشعار التشغيل</string>
+    <string name="r_battery_ok">مسموح. لن يوقف الهاتف المشغّل في الخلفية</string>
 </resources>

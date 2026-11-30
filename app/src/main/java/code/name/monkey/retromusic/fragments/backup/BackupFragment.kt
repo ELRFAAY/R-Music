@@ -25,11 +25,14 @@ import code.name.monkey.retromusic.extensions.materialDialog
 import code.name.monkey.retromusic.extensions.showToast
 import code.name.monkey.retromusic.helper.AutoBackupScheduler
 import code.name.monkey.retromusic.helper.BackupEntry
+import code.name.monkey.retromusic.helper.BackupContent
 import code.name.monkey.retromusic.helper.BackupHelper
 import code.name.monkey.retromusic.helper.sanitize
 import code.name.monkey.retromusic.util.PreferenceUtil
 import code.name.monkey.retromusic.util.Share
 import com.afollestad.materialdialogs.input.input
+import com.afollestad.materialdialogs.list.listItems
+import com.afollestad.materialdialogs.list.listItemsMultiChoice
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -189,14 +192,63 @@ class BackupFragment : Fragment(R.layout.fragment_backup), BackupAdapter.BackupC
         }
     }
 
+    /** Step 1: the quick choices (everything, stats only, playlists only...) or a custom pick. */
     @SuppressLint("CheckResult")
     private fun showCreateBackupDialog() {
+        val presets = listOf(
+            R.string.backup_preset_all to BackupContent.values().toList(),
+            R.string.backup_preset_stats to listOf(BackupContent.LISTENING_DATA),
+            R.string.backup_preset_playlists to listOf(BackupContent.PLAYLISTS),
+            R.string.backup_preset_settings to listOf(BackupContent.SETTINGS),
+            R.string.backup_preset_lyrics to listOf(BackupContent.LYRICS),
+            R.string.backup_preset_custom to null
+        )
+        materialDialog().show {
+            title(res = R.string.backup_choose_contents)
+            listItems(items = presets.map { getString(it.first) }) { _, index, _ ->
+                val contents = presets[index].second
+                if (contents == null) showCustomBackupDialog() else showBackupNameDialog(contents)
+            }
+            negativeButton(R.string.action_cancel)
+        }
+    }
+
+    /** Custom pick: tick exactly what goes into this backup (everything is ticked at first). */
+    @SuppressLint("CheckResult")
+    private fun showCustomBackupDialog() {
+        val choices = listOf(
+            BackupContent.SETTINGS to R.string.action_settings,
+            BackupContent.PLAYLISTS to R.string.playlists,
+            BackupContent.LISTENING_DATA to R.string.listening_data,
+            BackupContent.LYRICS to R.string.lyrics,
+            BackupContent.ARTIST_GROUPS to R.string.artist_groups_data,
+            BackupContent.USER_DATA to R.string.user_data_backup,
+            BackupContent.USER_IMAGES to R.string.user_images_description,
+            BackupContent.CUSTOM_ARTIST_IMAGES to R.string.custom_artist_images
+        )
+        materialDialog().show {
+            title(res = R.string.backup_choose_contents)
+            listItemsMultiChoice(
+                items = choices.map { getString(it.second) },
+                initialSelection = IntArray(choices.size) { it },
+                allowEmptySelection = false
+            ) { _, indices, _ ->
+                showBackupNameDialog(indices.map { choices[it].first })
+            }
+            positiveButton(R.string.backup_next)
+            negativeButton(R.string.action_cancel)
+        }
+    }
+
+    /** Step 2: the name, prefilled with the app name, date and time. */
+    @SuppressLint("CheckResult")
+    private fun showBackupNameDialog(contents: List<BackupContent>) {
         materialDialog().show {
             title(res = R.string.action_rename)
-            input(prefill = BackupHelper.getTimeStamp()) { _, text ->
+            input(prefill = BackupHelper.defaultBackupName()) { _, text ->
                 // Text submitted with the action button
                 lifecycleScope.launch {
-                    BackupHelper.createBackup(requireContext(), text.sanitize())
+                    BackupHelper.createBackup(requireContext(), text.sanitize(), contents = contents)
                     backupViewModel.loadBackups(requireContext())
                 }
             }

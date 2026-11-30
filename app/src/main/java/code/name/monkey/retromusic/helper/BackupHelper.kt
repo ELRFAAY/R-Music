@@ -58,18 +58,28 @@ object BackupHelper : KoinComponent {
     private val database by inject<RetroDatabase>()
 
     /** Returns true when the backup file was written. [silent] skips the toast (automatic backups). */
-    suspend fun createBackup(context: Context, name: String, silent: Boolean = false): Boolean {
+    suspend fun createBackup(
+        context: Context,
+        name: String,
+        silent: Boolean = false,
+        contents: Collection<BackupContent> = BackupContent.values().toList()
+    ): Boolean {
         // Build the zip in the cache first, then copy it to the chosen folder.
         val tempFile = File(context.cacheDir, name + APPEND_EXTENSION)
         val zipItems = mutableListOf<ZipItem>()
-        zipItems.addAll(getPlaylistZipItems(context))
-        zipItems.addAll(getSettingsZipItems(context))
-        getUserImageZipItems(context)?.let { zipItems.addAll(it) }
-        zipItems.addAll(getCustomArtistZipItems(context))
-        zipItems.addAll(getListeningDataZipItems(context))
-        zipItems.addAll(getLyricsZipItems(context))
-        zipItems.addAll(getArtistGroupsZipItems(context))
-        zipItems.addAll(getUserDataZipItems(context))
+        // Only what the user ticked (automatic backups take everything).
+        if (BackupContent.PLAYLISTS in contents) zipItems.addAll(getPlaylistZipItems(context))
+        if (BackupContent.SETTINGS in contents) zipItems.addAll(getSettingsZipItems(context))
+        if (BackupContent.USER_IMAGES in contents) {
+            getUserImageZipItems(context)?.let { zipItems.addAll(it) }
+        }
+        if (BackupContent.CUSTOM_ARTIST_IMAGES in contents) {
+            zipItems.addAll(getCustomArtistZipItems(context))
+        }
+        if (BackupContent.LISTENING_DATA in contents) zipItems.addAll(getListeningDataZipItems(context))
+        if (BackupContent.LYRICS in contents) zipItems.addAll(getLyricsZipItems(context))
+        if (BackupContent.ARTIST_GROUPS in contents) zipItems.addAll(getArtistGroupsZipItems(context))
+        if (BackupContent.USER_DATA in contents) zipItems.addAll(getUserDataZipItems(context))
         val done = zipAll(zipItems, tempFile) && deliver(context, tempFile, name)
         if (!silent) {
             withContext(Dispatchers.Main) {
@@ -91,7 +101,7 @@ object BackupHelper : KoinComponent {
     fun deleteOldAutoBackups(context: Context, keep: Int) {
         // The sortable timestamp in the name puts the newest first when sorted in reverse.
         val old = listBackups(context)
-            .filter { it.name.startsWith(AUTO_BACKUP_PREFIX) }
+            .filter { it.name.startsWith(AUTO_BACKUP_PREFIX) || it.name.startsWith(AUTO_NAME_PREFIX) }
             .sortedByDescending { it.name }
             .drop(keep.coerceAtLeast(1))
         old.forEach { entry ->
@@ -103,9 +113,13 @@ object BackupHelper : KoinComponent {
         }
     }
 
-    /** Name for an automatic backup, for example AutoBackup_2026-11-15_101500. */
+    /** Name for an automatic backup, for example R-Music_Auto_2026-11-15_101500. */
     fun autoBackupName(): String =
-        AUTO_BACKUP_PREFIX + SimpleDateFormat("yyyy-MM-dd_HHmmss", Locale.US).format(Date())
+        AUTO_NAME_PREFIX + SimpleDateFormat("yyyy-MM-dd_HHmmss", Locale.US).format(Date())
+
+    /** Default name of a manual backup: app name, date and time, e.g. R-Music_2026-11-29_23-45. */
+    fun defaultBackupName(): String =
+        "R-Music_" + SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.US).format(Date())
 
     private suspend fun zipAll(zipItems: List<ZipItem>, backupFile: File): Boolean =
         withContext(Dispatchers.IO) {
@@ -695,7 +709,8 @@ object BackupHelper : KoinComponent {
         )
     }
 
-    const val AUTO_BACKUP_PREFIX = "AutoBackup_"
+    const val AUTO_BACKUP_PREFIX = "AutoBackup_" // old automatic backups, still cleaned up
+    const val AUTO_NAME_PREFIX = "R-Music_Auto_"
     const val BACKUP_EXTENSION = "rmbak"
     const val APPEND_EXTENSION = ".$BACKUP_EXTENSION"
     private const val PLAYLISTS_PATH = "Playlists"

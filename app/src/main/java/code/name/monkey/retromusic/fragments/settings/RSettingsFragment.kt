@@ -1,8 +1,11 @@
 package code.name.monkey.retromusic.fragments.settings
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import android.provider.OpenableColumns
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
@@ -121,8 +124,43 @@ class RSettingsFragment : AbsSettingsFragment() {
         addPreferencesFromResource(R.xml.pref_r_settings)
     }
 
+    private var refreshBattery: (() -> Unit)? = null
+
+    override fun onResume() {
+        super.onResume()
+        refreshBattery?.invoke() // the user may have just allowed it in the system dialog
+    }
+
+    /** The phone (Xiaomi especially) kills the player in the background and the notification goes with it. */
+    private fun setupBatteryPreference() {
+        val pref = findPreference<Preference>("battery_unrestricted") ?: return
+        val ctx = requireContext()
+        refreshBattery = {
+            val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
+            pref.summary = getString(
+                if (pm.isIgnoringBatteryOptimizations(ctx.packageName)) R.string.r_battery_ok
+                else R.string.r_battery_summary
+            )
+        }
+        refreshBattery?.invoke()
+        pref.setOnPreferenceClickListener {
+            try {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:" + ctx.packageName)
+                    )
+                )
+            } catch (e: Exception) {
+                runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+            }
+            true
+        }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        setupBatteryPreference()
         findPreference<Preference>("clear_vocal_stems")?.let { pref ->
             val ctx = requireContext()
             fun refresh() {

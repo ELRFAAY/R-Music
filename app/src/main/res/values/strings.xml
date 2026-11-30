@@ -768,4 +768,15 @@
     <string name="hidden_songs_apply">Show again</string>
     <string name="last_crash_title">The app closed last time</string>
     <string name="last_crash_share">Share the error</string>
+    <string name="backup_choose_contents">What do you want to back up?</string>
+    <string name="backup_next">Next</string>
+    <string name="backup_preset_all">Everything</string>
+    <string name="backup_preset_stats">Stats only</string>
+    <string name="backup_preset_playlists">Playlists only</string>
+    <string name="backup_preset_settings">Settings only</string>
+    <string name="backup_preset_lyrics">Lyrics only</string>
+    <string name="backup_preset_custom">Choose exactly what…</string>
+    <string name="r_battery_title">Keep the player alive (battery)</string>
+    <string name="r_battery_summary">Tap and allow it, so the phone does not kill the playback notification</string>
+    <string name="r_battery_ok">Allowed. The phone will not stop the player in the background</string>
 </resources>

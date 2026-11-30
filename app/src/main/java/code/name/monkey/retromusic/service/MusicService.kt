@@ -1250,9 +1250,19 @@ class MusicService : MediaBrowserServiceCompat(),
 
     private val notificationTicker = object : Runnable {
         override fun run() {
+            if (isQuitting) return
+            if (!isPlaying) {
+                // Paused: the notification is the only way back to the player, keep it alive too.
+                if (isForeground) {
+                    restoreNotificationIfMissing()
+                    uiThreadHandler?.postDelayed(this, 10000)
+                }
+                return
+            }
             val pm = getSystemService(POWER_SERVICE) as? android.os.PowerManager
-            if (!isPlaying || isQuitting) return
             if (pm?.isInteractive == false) {
+                // Screen off: nothing to redraw, but the notification must still survive.
+                restoreNotificationIfMissing()
                 uiThreadHandler?.postDelayed(this, 5000)
                 return
             }
@@ -1313,7 +1323,9 @@ class MusicService : MediaBrowserServiceCompat(),
 
     /** Self-heal: the notification can vanish (system trimmed it, SystemUI reset) while the song keeps playing. */
     private fun restoreNotificationIfMissing() {
-        if (isQuitting || !isPlaying || playingNotification == null || currentSong.id == -1L) return
+        if (isQuitting || playingNotification == null || currentSong.id == -1L) return
+        // Paused and not foreground = the user dismissed it on purpose, leave it alone.
+        if (!isPlaying && !isForeground) return
         val nm = notificationManager ?: return
         val present = try {
             nm.activeNotifications.any { it.id == PlayingNotification.NOTIFICATION_ID }
@@ -1321,7 +1333,7 @@ class MusicService : MediaBrowserServiceCompat(),
             return
         }
         if (!present) {
-            isForeground = false
+            if (isPlaying) isForeground = false
             startForegroundOrNotify()
         }
     }
