@@ -19,8 +19,12 @@ object SeasonTheme {
     const val STYLE_CLASSIC = "classic"
     const val STYLE_TREE = "tree"
 
-    /** One merged theme now (classic scene + tree around the cover); the separate tree style is no longer offered. */
-    fun useTree(): Boolean = false
+    /**
+     * True when the owner picked the "Season tree" scene style (the ground strip, the pink cherry tree,
+     * falling petals / leaves / snow and rain, see [code.name.monkey.retromusic.views.SeasonTreeScene]).
+     * The classic scenes stay the default.
+     */
+    fun useTree(): Boolean = PreferenceUtil.seasonThemeStyle == STYLE_TREE
 
     /**
      * Which look of the season tree to show (1-based): spring 1-3 (March, April, May), summer 1-2 (June, then
