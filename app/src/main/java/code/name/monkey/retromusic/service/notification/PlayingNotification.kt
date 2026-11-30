@@ -83,7 +83,7 @@ class PlayingNotification(
             )
 
         val serviceName = ComponentName(context, MusicService::class.java)
-        val intent = Intent(ACTION_QUIT)
+        val intent = Intent(MusicService.ACTION_NOTIFICATION_DELETED)
         intent.component = serviceName
         val deleteIntent = PendingIntent.getService(
             context,

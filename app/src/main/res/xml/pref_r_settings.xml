@@ -246,5 +246,11 @@
             android:summary="@string/r_battery_summary"
             android:title="@string/r_battery_title"
             app:icon="@drawable/ic_notification" />
+        <androidx.preference.Preference
+            android:key="service_log"
+            android:layout="@layout/list_item_view"
+            android:summary="@string/r_service_log_summary"
+            android:title="@string/r_service_log_title"
+            app:icon="@drawable/ic_notification" />
     </code.name.monkey.appthemehelper.common.prefs.supportv7.ATEPreferenceCategory>
 </androidx.preference.PreferenceScreen>

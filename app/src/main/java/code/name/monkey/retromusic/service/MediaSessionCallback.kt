@@ -175,6 +175,7 @@ class MediaSessionCallback(
 
     override fun onStop() {
         super.onStop()
+        ServiceLog.add(musicService, "quit: the system media session sent STOP")
         musicService.quit()
     }
 

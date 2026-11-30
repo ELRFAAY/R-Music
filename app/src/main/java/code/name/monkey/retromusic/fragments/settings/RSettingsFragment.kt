@@ -131,6 +131,27 @@ class RSettingsFragment : AbsSettingsFragment() {
         refreshBattery?.invoke() // the user may have just allowed it in the system dialog
     }
 
+    /** What the music service did to its notification (why it vanished). Copy it and send it. */
+    private fun setupServiceLogPreference() {
+        val pref = findPreference<Preference>("service_log") ?: return
+        pref.setOnPreferenceClickListener {
+            val ctx = requireContext()
+            val text = code.name.monkey.retromusic.service.ServiceLog.read(ctx)
+                .ifBlank { getString(R.string.r_service_log_empty) }
+            MaterialAlertDialogBuilder(ctx)
+                .setTitle(R.string.r_service_log_title)
+                .setMessage(text)
+                .setPositiveButton(android.R.string.copy) { _, _ ->
+                    val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE)
+                        as android.content.ClipboardManager
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("R Music log", text))
+                }
+                .setNegativeButton(android.R.string.ok, null)
+                .show()
+            true
+        }
+    }
+
     /** The phone (Xiaomi especially) kills the player in the background and the notification goes with it. */
     private fun setupBatteryPreference() {
         val pref = findPreference<Preference>("battery_unrestricted") ?: return
@@ -161,6 +182,7 @@ class RSettingsFragment : AbsSettingsFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setupBatteryPreference()
+        setupServiceLogPreference()
         findPreference<Preference>("clear_vocal_stems")?.let { pref ->
             val ctx = requireContext()
             fun refresh() {

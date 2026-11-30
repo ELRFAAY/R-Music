@@ -376,6 +376,7 @@ class MusicService : MediaBrowserServiceCompat(),
     }
 
     override fun onDestroy() {
+        ServiceLog.add(this, "service destroyed (playing=$isPlaying, quitting=$isQuitting)")
         LocalBroadcastManager.getInstance(this).unregisterReceiver(widgetIntentReceiver)
         LocalBroadcastManager.getInstance(this).unregisterReceiver(updateFavoriteReceiver)
         unregisterReceiver(lockScreenReceiver)
@@ -746,7 +747,22 @@ class MusicService : MediaBrowserServiceCompat(),
                             startForegroundOrNotify()
                         }
                     }
+                    ACTION_NOTIFICATION_DELETED -> {
+                        ServiceLog.add(this@MusicService, "notification removed (playing=$isPlaying)")
+                        if (isPlaying) {
+                            // A playing service notification cannot be swiped away on Android 12+,
+                            // so this was a system clean-up. Keep playing and put it back.
+                            isForeground = false
+                            startForegroundOrNotify()
+                        } else {
+                            // Paused and removed on purpose: close the player like before.
+                            pendingQuit = false
+                            quit()
+                        }
+                    }
+
                     ACTION_STOP, ACTION_QUIT -> {
+                        ServiceLog.add(this@MusicService, "quit by ${intent.action} (playing=$isPlaying)")
                         pendingQuit = false
                         quit()
                     }
@@ -1333,6 +1349,7 @@ class MusicService : MediaBrowserServiceCompat(),
             return
         }
         if (!present) {
+            ServiceLog.add(this, "notification was missing, posted again (playing=$isPlaying)")
             if (isPlaying) isForeground = false
             startForegroundOrNotify()
         }
@@ -1374,6 +1391,7 @@ class MusicService : MediaBrowserServiceCompat(),
                     isForeground = true
                 } catch (e: Exception) {
                     android.util.Log.e("MusicService", "startForeground failed", e)
+                    ServiceLog.add(this, "startForeground refused: ${e.javaClass.simpleName}")
                     notificationManager?.notify(
                         PlayingNotification.NOTIFICATION_ID, playingNotification!!.build()
                     )
@@ -1620,6 +1638,7 @@ class MusicService : MediaBrowserServiceCompat(),
         const val EXTRA_SEEK_FRACTION = "seek_fraction"
         const val ACTION_TOGGLE_SHUFFLE = "$RETRO_MUSIC_PACKAGE_NAME.toggleshuffle"
         const val ACTION_QUIT = "$RETRO_MUSIC_PACKAGE_NAME.quitservice"
+        const val ACTION_NOTIFICATION_DELETED = "$RETRO_MUSIC_PACKAGE_NAME.notificationdeleted"
         const val ACTION_PENDING_QUIT = "$RETRO_MUSIC_PACKAGE_NAME.pendingquitservice"
         const val INTENT_EXTRA_PLAYLIST = RETRO_MUSIC_PACKAGE_NAME + "intentextra.playlist"
         const val INTENT_EXTRA_SHUFFLE_MODE =
