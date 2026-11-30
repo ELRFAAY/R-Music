@@ -121,7 +121,7 @@ internal class SeasonTreeScene(
             canvas.drawBitmap(it, null, dst, paint)
         }
 
-        drawFalling(canvas, t, dt)
+        drawFalling(canvas, t, dt, rain)
         drawTumbleweed(canvas, t)
         if (rain > 0.02f) {
             drawDrops(canvas, t, rain)
@@ -131,13 +131,18 @@ internal class SeasonTreeScene(
         }
     }
 
-    private fun drawFalling(canvas: Canvas, t: Float, dt: Float) {
+    private fun drawFalling(canvas: Canvas, t: Float, dt: Float, rain: Float) {
         val sheet = fall ?: return
         val cell = sheet.height
+        // Spring / autumn react to the weather: dry = light, slow, drifting sideways; wet (rain) =
+        // heavy, faster, almost straight down. `rain` ramps in and out, so the change is smooth.
+        val weather = season == Season.SPRING || season == Season.AUTUMN
+        val speed = if (weather) 0.8f + 1.1f * rain else 1f
+        val swayFactor = if (weather) 1.25f - 0.9f * rain else 1f
         for (p in particles) {
-            p.y += p.vy * dt
+            p.y += p.vy * dt * speed
             if (p.y > p.landY) reset(p, false)
-            val x = p.x + sin(t * p.freq + p.phase) * p.sway
+            val x = p.x + sin(t * p.freq + p.phase) * p.sway * swayFactor
             val frame = ((t * p.fps + p.frame0).toInt() % FRAMES + FRAMES) % FRAMES
             src.set(frame * cell, 0, (frame + 1) * cell, cell)
             val half = p.size / 2f
