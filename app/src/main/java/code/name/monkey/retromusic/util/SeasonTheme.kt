@@ -15,6 +15,7 @@ object SeasonTheme {
     const val ENABLED = "season_theme_enabled"
     const val FORCE = "season_theme_force"
     const val AUTO = "auto"
+    const val ALL_KEY = "season_theme_all"
     const val STYLE = "season_theme_style"
     const val STYLE_CLASSIC = "classic"
     const val STYLE_TREE = "tree"
@@ -78,6 +79,7 @@ object SeasonTheme {
     /** The file the user picked for the current season, or null when the theme is off or none was picked. */
     fun currentUri(): Uri? {
         if (!PreferenceUtil.seasonThemeEnabled) return null
+        PreferenceUtil.seasonThemeAllUri?.let { return Uri.parse(it) }
         return PreferenceUtil.seasonThemeUri(current())?.let { Uri.parse(it) }
     }
 

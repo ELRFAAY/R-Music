@@ -15,6 +15,7 @@ import code.name.monkey.retromusic.R
 import code.name.monkey.retromusic.util.AppIconHelper
 import code.name.monkey.retromusic.util.PreferenceUtil
 import code.name.monkey.retromusic.util.Season
+import code.name.monkey.retromusic.util.SeasonTheme
 import code.name.monkey.retromusic.vocal.VocalSeparator
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
@@ -22,12 +23,15 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 class RSettingsFragment : AbsSettingsFragment() {
 
     private var pickingSeason: Season? = null
+    private var pickingAll = false
 
     private val pickSeasonFile =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
             val season = pickingSeason
+            val all = pickingAll
             pickingSeason = null
-            if (season != null && uri != null) {
+            pickingAll = false
+            if ((season != null || all) && uri != null) {
                 try {
                     // keep access to the file after the app restarts
                     requireContext().contentResolver
@@ -35,7 +39,8 @@ class RSettingsFragment : AbsSettingsFragment() {
                 } catch (e: Exception) {
                     // not every provider allows it; the file still works until the next restart
                 }
-                PreferenceUtil.setSeasonThemeUri(season, uri.toString())
+                if (all) PreferenceUtil.seasonThemeAllUri = uri.toString()
+                else PreferenceUtil.setSeasonThemeUri(season!!, uri.toString())
                 updateSeasonSummaries()
             }
         }
@@ -58,6 +63,8 @@ class RSettingsFragment : AbsSettingsFragment() {
     }
 
     private fun updateSeasonSummaries() {
+        findPreference<Preference>(SeasonTheme.ALL_KEY)?.summary =
+            PreferenceUtil.seasonThemeAllUri?.let { fileName(Uri.parse(it)) } ?: getString(R.string.season_file_not_set)
         Season.values().forEach { season ->
             val pref: Preference? = findPreference(season.prefKey)
             val uri = PreferenceUtil.seasonThemeUri(season)
@@ -71,6 +78,25 @@ class RSettingsFragment : AbsSettingsFragment() {
 
     private fun setupSeasonPreferences() {
         updateSeasonSummaries()
+        findPreference<Preference>(SeasonTheme.ALL_KEY)?.setOnPreferenceClickListener {
+            if (PreferenceUtil.seasonThemeAllUri == null) {
+                pickingAll = true
+                pickSeasonFile.launch(arrayOf("video/*", "image/*"))
+            } else {
+                MaterialAlertDialogBuilder(requireContext())
+                    .setItems(arrayOf(getString(R.string.season_choose_file), getString(R.string.season_remove_all))) { _, which ->
+                        if (which == 0) {
+                            pickingAll = true
+                            pickSeasonFile.launch(arrayOf("video/*", "image/*"))
+                        } else {
+                            PreferenceUtil.seasonThemeAllUri = null
+                            updateSeasonSummaries()
+                        }
+                    }
+                    .show()
+            }
+            true
+        }
         Season.values().forEach { season ->
             val pref: Preference? = findPreference(season.prefKey)
             pref?.setOnPreferenceClickListener {

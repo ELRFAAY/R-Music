@@ -920,6 +920,11 @@ object PreferenceUtil {
         get() = sharedPreferences.getString(SeasonTheme.STYLE, SeasonTheme.STYLE_CLASSIC) ?: SeasonTheme.STYLE_CLASSIC
         set(value) = sharedPreferences.edit { putString(SeasonTheme.STYLE, value) }
 
+    /** One picture / video used behind the player in every season (wins over the per-season files and scenes). */
+    var seasonThemeAllUri: String?
+        get() = sharedPreferences.getString(SeasonTheme.ALL_KEY, null)?.takeIf { it.isNotEmpty() }
+        set(v) = sharedPreferences.edit { if (v == null) remove(SeasonTheme.ALL_KEY) else putString(SeasonTheme.ALL_KEY, v) }
+
     fun seasonThemeUri(season: Season): String? =
         sharedPreferences.getString(season.prefKey, null)?.takeIf { it.isNotEmpty() }
 
