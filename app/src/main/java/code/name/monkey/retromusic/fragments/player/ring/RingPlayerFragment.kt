@@ -803,19 +803,22 @@ class RingPlayerFragment : AbsPlayerFragment(R.layout.fragment_ring_player),
     private var lastProgressMs = 0
     private var lastTotalMs = 0
 
-    /** elapsed / total, or -remaining / total after a tap on the pill. */
+    /**
+     * "elapsed / -remaining": the left number counts up, the right one counts down and carries the
+     * minus sign. A tap on the pill shows the song length instead of the remaining time.
+     */
     private fun updateTimePill() {
         val pill = _binding?.timePill ?: return
         pill.isVisible = !showingLyrics
-        val total = code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(lastTotalMs.toLong())
-        val first = if (PreferenceUtil.muzioTimeRemaining) {
+        val elapsed = code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(lastProgressMs.toLong())
+        val right = if (PreferenceUtil.muzioTimeRemaining) {
             "-" + code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(
                 (lastTotalMs - lastProgressMs).coerceAtLeast(0).toLong()
             )
         } else {
-            code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(lastProgressMs.toLong())
+            code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(lastTotalMs.toLong())
         }
-        pill.text = "$first / $total"
+        pill.text = "$elapsed / $right"
     }
 
     override fun onProgressChanged(

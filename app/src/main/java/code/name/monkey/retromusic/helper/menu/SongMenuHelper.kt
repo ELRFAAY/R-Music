@@ -65,6 +65,10 @@ object SongMenuHelper : KoinComponent {
                 }
                 return true
             }
+            R.id.action_merge_into_artist -> {
+                code.name.monkey.retromusic.fragments.artists.MergeIntoArtist.show(activity, listOf(song))
+                return true
+            }
             R.id.action_share -> {
                 activity.startActivity(
                     Intent.createChooser(

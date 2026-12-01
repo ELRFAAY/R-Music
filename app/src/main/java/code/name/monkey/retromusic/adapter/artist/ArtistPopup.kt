@@ -255,6 +255,7 @@ object ArtistPopup {
             R.string.action_add_to_playing_queue to R.drawable.ic_queue_music,
             R.string.action_add_to_playlist to R.drawable.ic_playlist_add,
             R.string.merge_artist to R.drawable.ic_menu_merge,
+            R.string.merge_into_artist to R.drawable.ic_menu_merge,
             R.string.edit_artist_title to R.drawable.ic_edit,
             R.string.artist_select to R.drawable.ic_select_all,
             R.string.mini_move to R.drawable.ic_drag_handle,

@@ -83,7 +83,7 @@ class MainActivity : AbsCastActivity() {
         code.name.monkey.retromusic.util.AppIconHelper.sync(this)
     }
 
-    private val artistMerger = code.name.monkey.retromusic.fragments.artists.ArtistMerger(this)
+    val artistMerger = code.name.monkey.retromusic.fragments.artists.ArtistMerger(this)
 
     /** After a restore: offer to write the remembered artist merges into the files again. */
     private fun checkPendingArtistMerge() {

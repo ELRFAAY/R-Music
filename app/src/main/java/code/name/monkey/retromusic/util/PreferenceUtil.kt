@@ -1094,7 +1094,7 @@ object PreferenceUtil {
 
     /** Muzio time pill: false = elapsed / total, true = -remaining / total (tap the pill). */
     var muzioTimeRemaining: Boolean
-        get() = sharedPreferences.getBoolean("muzio_time_remaining", false)
+        get() = sharedPreferences.getBoolean("muzio_time_remaining", true)
         set(v) = sharedPreferences.edit { putBoolean("muzio_time_remaining", v) }
 
     /** Muzio theme: tools hidden behind the arrow (only prev/play/next + heart stay). */

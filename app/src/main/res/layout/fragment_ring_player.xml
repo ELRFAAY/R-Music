@@ -264,21 +264,21 @@
     </code.name.monkey.retromusic.views.CoverGestureLayout>
 
     <!-- First-use hint, shown once over the cover -->
-    <!-- Time pill at the bottom middle of the cover: elapsed / total, tap = remaining (negative) -->
+    <!-- Time pill at the bottom middle of the cover: elapsed / -remaining, tap = total -->
     <TextView
         android:id="@+id/timePill"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="26dp"
+        android:layout_marginBottom="14dp"
         android:background="@drawable/bg_ring_time_pill"
         android:clickable="true"
         android:focusable="true"
         android:gravity="center"
-        android:paddingHorizontal="14dp"
-        android:paddingVertical="5dp"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="4dp"
         android:textColor="@color/md_white_1000"
         android:textDirection="ltr"
-        android:textSize="13sp"
+        android:textSize="11sp"
         android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="@id/ringCoverArea"
         app:layout_constraintEnd_toEndOf="@id/ringCoverArea"

@@ -207,6 +207,9 @@ open class AlbumAdapter(
                     activity.getString(R.string.action_add_to_playlist) to {
                         SongsMenuHelper.handleMenuClick(activity, songs, R.id.action_add_to_playlist)
                     },
+                    activity.getString(R.string.merge_into_artist) to {
+                        code.name.monkey.retromusic.fragments.artists.MergeIntoArtist.show(activity, songs)
+                    },
                     activity.getString(R.string.artist_select) to { toggleChecked(layoutPosition) }
                 )
             )
