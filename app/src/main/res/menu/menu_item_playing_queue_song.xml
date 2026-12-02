@@ -22,6 +22,10 @@
         android:title="@string/action_go_to_artist"
         app:showAsAction="never" />
     <item
+        android:id="@+id/action_merge_into_artist"
+        android:title="@string/merge_into_artist"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_share"
         android:title="@string/action_share"
         app:showAsAction="never" />

@@ -205,6 +205,13 @@ abstract class AbsPlayerFragment(@LayoutRes layout: Int) : AbsMusicServiceFragme
                 return true
             }
 
+            R.id.action_merge_into_artist -> {
+                code.name.monkey.retromusic.fragments.artists.MergeIntoArtist.show(
+                    requireActivity(), listOf(MusicPlayerRemote.currentSong)
+                )
+                return true
+            }
+
             R.id.now_playing -> {
                 requireActivity().findNavController(R.id.fragment_container).navigate(
                     R.id.playing_queue_fragment,

@@ -636,3 +636,7 @@ Owner's decision: the Canvas scenes of Session 26 (`SeasonScene.kt`: cabin, suns
 - Time pill: `updateTimePill()` now shows "elapsed / -remaining" (left counts up, right counts down with the minus); the tap toggles the right number to the song length; default of `muzio_time_remaining` is now true; pill is 11sp, paddings 12/4dp, marginBottom 14dp. If the owner meant something else, ask him.
 - NEXT: the owner tests the next build. Nothing else is pending from these two requests.
 
+
+### Session 40 (2026-12-02, branch r-00-5313): "Merge into artist" also in the player 3-dot menu, the queue and the playlist song menus (written, not built, not tested on a phone)
+- The owner pressed the 3 dots and did not find "Merge into artist": it was only in `menu_item_song.xml` (song lists) and the album long-press menu, and that commit was never built (86cabe4 had no build). Added the item `action_merge_into_artist` to `menu_player.xml` (the now-playing 3 dots, handled in `AbsPlayerFragment.onMenuItemClick` -> `MergeIntoArtist.show(activity, listOf(currentSong))`), `menu_item_playing_queue_song.xml` and `menu_item_playlist_song.xml` (both go through `SongMenuHelper` already).
+- STILL not covered: multi-select menus, the album page toolbar, folder file items. NEXT: tell the owner there is NO build of this yet (he must say "build"), so he cannot see any of it on the phone.

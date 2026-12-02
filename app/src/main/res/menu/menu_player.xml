@@ -52,6 +52,10 @@
         android:orderInCategory="4"
         android:title="@string/action_go_to_artist" />
     <item
+        android:id="@+id/action_merge_into_artist"
+        android:orderInCategory="4"
+        android:title="@string/merge_into_artist" />
+    <item
         android:id="@+id/action_go_to_genre"
         android:orderInCategory="4"
         android:title="@string/action_go_to_genre"
