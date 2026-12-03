@@ -83,7 +83,7 @@ class ArtistMerger private constructor(
     }
 
     fun merge(songs: List<Song>, newName: String, done: () -> Unit) =
-        run(mapOf(newName.trim() to songs), true, done)
+        runMerge(mapOf(newName.trim() to songs), true, done)
 
     /**
      * "Add to artist": ONLY these songs get the new artist. Unlike [merge] this is not remembered
@@ -91,7 +91,7 @@ class ArtistMerger private constructor(
      * after a restore).
      */
     fun addToArtist(songs: List<Song>, newName: String, done: () -> Unit) =
-        run(mapOf(newName.trim() to songs), false, done)
+        runMerge(mapOf(newName.trim() to songs), false, done)
 
     /** [groups]: new artist name -> the songs that get it. One permission request for all. */
     fun mergeGroups(groups: Map<String, List<Song>>, done: () -> Unit) = runMerge(groups, true, done)
