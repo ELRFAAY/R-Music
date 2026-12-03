@@ -366,6 +366,11 @@ class AlbumDetailsFragment : AbsMainActivityFragment(R.layout.fragment_album_det
                 return true
             }
 
+            R.id.action_merge_into_artist -> {
+                code.name.monkey.retromusic.fragments.artists.MergeIntoArtist.show(requireActivity(), songs)
+                return true
+            }
+
             R.id.action_add_to_playlist -> {
                 lifecycleScope.launch(Dispatchers.IO) {
                     val playlists = get<RealRepository>().fetchPlaylists()

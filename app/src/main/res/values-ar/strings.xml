@@ -782,6 +782,6 @@
     <string name="r_service_log_title">سجل الإشعار والخدمة</string>
     <string name="r_service_log_summary">لو الإشعار اختفى، اضغط هنا وانسخ النص وابعته</string>
     <string name="r_service_log_empty">السجل فاضي: مفيش حاجة شالت الإشعار لحد دلوقتي</string>
-    <string name="merge_into_artist">دمج في فنان</string>
+    <string name="merge_into_artist">إضافة إلى فنان</string>
     <string name="merge_into_artist_message">اختار فنان أو اكتب اسم. بيتغيّر بس تاج الفنان للأغنية (أو أغاني الألبوم) المختارة.</string>
 </resources>

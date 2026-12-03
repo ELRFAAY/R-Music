@@ -41,6 +41,10 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_merge_into_artist"
+        android:title="@string/merge_into_artist"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_tag_editor"
         android:icon="@drawable/ic_edit"
         android:title="@string/action_tag_editor"

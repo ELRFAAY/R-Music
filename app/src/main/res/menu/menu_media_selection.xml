@@ -38,6 +38,10 @@
         android:title="@string/select_all"
         app:showAsAction="ifRoom" />
     <item
+        android:id="@+id/action_merge_into_artist"
+        android:title="@string/merge_into_artist"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_hide_from_songs"
         android:title="@string/action_hide_from_songs"
         app:showAsAction="never" />

@@ -782,6 +782,6 @@
     <string name="r_service_log_title">Notification and service log</string>
     <string name="r_service_log_summary">If the notification vanished, tap here, copy the text and send it</string>
     <string name="r_service_log_empty">The log is empty: nothing has removed the notification yet</string>
-    <string name="merge_into_artist">Merge into artist</string>
+    <string name="merge_into_artist">Add to artist</string>
     <string name="merge_into_artist_message">Choose an artist or type a name. Only the artist tag of the selected song or songs is changed.</string>
 </resources>

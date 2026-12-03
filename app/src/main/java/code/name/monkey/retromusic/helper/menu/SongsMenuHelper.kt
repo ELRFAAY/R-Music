@@ -44,6 +44,10 @@ object SongsMenuHelper : KoinComponent {
                 MusicPlayerRemote.playNext(songs)
                 return true
             }
+            R.id.action_merge_into_artist -> {
+                code.name.monkey.retromusic.fragments.artists.MergeIntoArtist.show(activity, songs)
+                return true
+            }
             R.id.action_hide_from_songs -> {
                 PreferenceUtil.hiddenSongIds = PreferenceUtil.hiddenSongIds + songs.map { it.id }
                 (activity.getViewModel() as code.name.monkey.retromusic.fragments.LibraryViewModel)
