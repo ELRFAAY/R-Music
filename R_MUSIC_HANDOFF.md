@@ -648,3 +648,11 @@ Owner's decision: the Canvas scenes of Session 26 (`SeasonScene.kt`: cabin, suns
 
 ### Session 42 (2026-12-03, branch r-00-5313): "Add to artist" in the multi-select toolbar INSIDE a playlist (written; build dispatched)
 - The owner opened a playlist, selected several songs and found no "Add to artist". The playlist song list uses `menu_playlists_songs_selection.xml` (and `menu_cannot_delete_single_songs_playlist_songs_selection.xml`), which had no entry. Added `action_merge_into_artist` ("إضافة إلى فنان") to both; `OrderablePlaylistSongAdapter.onMultipleItemAction` falls to `SongAdapter` -> `SongsMenuHelper`, which already handles it. Not tested on a phone.
+
+### Session 42 (2026-12-03, branch r-00-5313): "Add to artist" did not show up on the artist page (written; build dispatched by hand, not seen on a phone)
+- Owner: after adding one song to a typed artist name, the artist he merged into had no data. Suspects found in `ArtistMerger` / `MergeIntoArtist`, all fixed without being able to reproduce on a device:
+  1. The library was reloaded right after `MediaScannerConnection.scanFile` was fired (not awaited) => stale MediaStore. Now `scanAndWait` waits for every file's scan callback (10 s timeout) before `done` runs.
+  2. A typed Arabic name rarely equals the stored spelling (hamza forms, diacritics, tatweel, invisible marks) so a NEW artist was created instead of using the existing one. `MergeIntoArtist.key()` compares ignoring those and case; the existing spelling is used. A toast tells the final name ("اتضافت إلى «…»") or "already under".
+  3. Failures were silent (write permission refused, tag write failed): now a toast `merge_artist_failed`.
+  4. `addToArtist()` (new) does NOT record the old -> new name in `artist_aliases` (backup). The whole-artist `merge()` still does. Reason: after a restore `findPendingGroups` would re-merge ALL songs of the old artist for a single-song move.
+- If it still does not show: ask the owner which of these happens (toast text, whether the system permission dialog appeared, whether the song's artist changed in the tag editor).

@@ -13,6 +13,7 @@ package code.name.monkey.retromusic.fragments.artists
 
 import android.app.Activity
 import android.content.Context
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.activity.ComponentActivity
@@ -34,10 +35,13 @@ import code.name.monkey.retromusic.util.MusicUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import org.jaudiotagger.tag.FieldKey
 import org.koin.core.context.GlobalContext
 import java.io.File
+import kotlin.coroutines.resume
 
 /**
  * Writes a new artist name into the tags of a list of songs, so that two artists that are really
@@ -65,6 +69,7 @@ class ArtistMerger private constructor(
     private var items: List<Item> = emptyList()
     private var recorded: Map<String, List<String>> = emptyMap()
     private var onDone: (() -> Unit)? = null
+    private var remember = true
 
     private val launcher = caller.registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
@@ -73,17 +78,29 @@ class ArtistMerger private constructor(
             copyBack()
         } else {
             cleanUp()
+            contextProvider()?.showToast(R.string.merge_artist_failed)
         }
     }
 
     fun merge(songs: List<Song>, newName: String, done: () -> Unit) =
-        mergeGroups(mapOf(newName.trim() to songs), done)
+        run(mapOf(newName.trim() to songs), true, done)
+
+    /**
+     * "Add to artist": ONLY these songs get the new artist. Unlike [merge] this is not remembered
+     * by name (a remembered old -> new name would drag all the other songs of the old artist along
+     * after a restore).
+     */
+    fun addToArtist(songs: List<Song>, newName: String, done: () -> Unit) =
+        run(mapOf(newName.trim() to songs), false, done)
 
     /** [groups]: new artist name -> the songs that get it. One permission request for all. */
-    fun mergeGroups(groups: Map<String, List<Song>>, done: () -> Unit) {
+    fun mergeGroups(groups: Map<String, List<Song>>, done: () -> Unit) = runMerge(groups, true, done)
+
+    private fun runMerge(groups: Map<String, List<Song>>, remember: Boolean, done: () -> Unit) {
         val context = contextProvider() ?: return
         val clean = groups.filter { it.key.isNotBlank() && it.value.isNotEmpty() }
         if (clean.isEmpty()) return
+        this.remember = remember
         onDone = done
         recorded = clean.mapValues { (name, songs) ->
             songs.flatMap { listOfNotNull(it.artistName, it.albumArtist) }
@@ -102,6 +119,7 @@ class ArtistMerger private constructor(
                     if (files.size != songs.size) {
                         files.forEach { it.delete() }
                         all.forEach { it.cache.delete() }
+                        context.showToast(R.string.merge_artist_failed)
                         return@launch
                     }
                     songs.forEachIndexed { i, song ->
@@ -118,7 +136,7 @@ class ArtistMerger private constructor(
                     val tags = mapOf(FieldKey.ARTIST to name, FieldKey.ALBUM_ARTIST to name)
                     TagWriter.writeTagsToFiles(context, AudioTagInfo(songs.map { it.data }, tags, null))
                 }
-                recordGroups()
+                if (remember) recordGroups()
                 finish()
             }
         }
@@ -134,10 +152,27 @@ class ArtistMerger private constructor(
                     }
                 }
             }
-            TagWriter.scan(context, items.map { it.path })
+            // Wait until the media scanner has put the new tags into MediaStore: the library is
+            // reloaded right after this, and an early reload still showed the old artist.
+            scanAndWait(context, items.map { it.path })
             cleanUp()
-            recordGroups()
+            if (remember) recordGroups()
             finish()
+        }
+    }
+
+    private suspend fun scanAndWait(context: Context, paths: List<String>) {
+        if (paths.isEmpty()) return
+        withTimeoutOrNull(10_000L) {
+            suspendCancellableCoroutine<Unit> { cont ->
+                var left = paths.size
+                MediaScannerConnection.scanFile(context, paths.toTypedArray(), null) { _, _ ->
+                    synchronized(this) {
+                        left--
+                        if (left == 0 && cont.isActive) cont.resume(Unit)
+                    }
+                }
+            }
         }
     }
 
@@ -155,7 +190,7 @@ class ArtistMerger private constructor(
     }
 
     private fun finish() {
-        contextProvider()?.showToast(R.string.merge_artist_done)
+        if (remember) contextProvider()?.showToast(R.string.merge_artist_done)
         onDone?.invoke()
         onDone = null
     }

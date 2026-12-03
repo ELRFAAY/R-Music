@@ -14,6 +14,7 @@ package code.name.monkey.retromusic.fragments.artists
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.FrameLayout
+import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import code.name.monkey.retromusic.R
@@ -36,18 +37,37 @@ import org.koin.java.KoinJavaComponent.get
  */
 object MergeIntoArtist {
 
+    /** Name comparison that ignores case, Arabic diacritics / tatweel, hamza forms and invisible marks. */
+    private fun key(name: String): String {
+        val sb = StringBuilder()
+        for (ch in name.trim()) {
+            val c = when (ch) {
+                'أ', 'إ', 'آ', 'ٱ' -> 'ا'
+                'ى' -> 'ي'
+                else -> ch
+            }
+            val code = c.code
+            val skip = code in 0x064B..0x065F || code == 0x0670 || code == 0x0640 ||
+                code in 0x200B..0x200F || code in 0x202A..0x202E || code == 0xFEFF
+            if (!skip) sb.append(c)
+        }
+        return sb.toString().replace(Regex("\\s+"), " ").lowercase()
+    }
+
     fun show(activity: FragmentActivity, songs: List<Song>) {
         val main = activity as? MainActivity ?: return
         if (songs.isEmpty()) return
         activity.lifecycleScope.launch {
             val own = songs.map { it.artistName.trim() }.toSet()
-            val names = withContext(Dispatchers.IO) {
+            val all = withContext(Dispatchers.IO) {
                 get<RealRepository>(RealRepository::class.java).fetchArtists()
                     .map { it.name }
-                    .filter { it !in own }
                     .distinct()
-                    .sortedBy { it.lowercase() }
             }
+            val names = all.filter { it !in own }.sortedBy { it.lowercase() }
+            // Typed Arabic names rarely match the stored spelling letter by letter (hamza forms,
+            // diacritics, invisible marks): use the spelling that is already in the library.
+            val canonical = all.associateBy { key(it) }
             val input = AutoCompleteTextView(activity).apply {
                 setAdapter(ArrayAdapter(activity, android.R.layout.simple_dropdown_item_1line, names))
                 threshold = 1
@@ -65,13 +85,19 @@ object MergeIntoArtist {
                 .setView(holder)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.merge_artist_action) { _, _ ->
-                    val target = input.text.toString().trim()
-                    if (target.isNotEmpty()) {
-                        main.artistMerger.merge(songs, target) {
+                    val typed = input.text.toString().trim()
+                    if (typed.isNotEmpty()) {
+                        val target = canonical[key(typed)] ?: typed
+                        if (songs.all { key(it.artistName) == key(target) && key(it.albumArtist ?: target) == key(target) }) {
+                            Toast.makeText(activity, activity.getString(R.string.add_to_artist_same, target), Toast.LENGTH_LONG).show()
+                            return@setPositiveButton
+                        }
+                        main.artistMerger.addToArtist(songs, target) {
                             val libraryViewModel = activity.getViewModel() as LibraryViewModel
                             libraryViewModel.forceReload(ReloadType.Songs)
                             libraryViewModel.forceReload(ReloadType.Albums)
                             libraryViewModel.forceReload(ReloadType.Artists)
+                            Toast.makeText(activity, activity.getString(R.string.add_to_artist_done_to, target), Toast.LENGTH_LONG).show()
                         }
                     }
                 }

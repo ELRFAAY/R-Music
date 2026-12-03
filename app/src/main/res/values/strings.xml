@@ -784,4 +784,7 @@
     <string name="r_service_log_empty">The log is empty: nothing has removed the notification yet</string>
     <string name="merge_into_artist">Add to artist</string>
     <string name="merge_into_artist_message">Choose an artist or type a name. Only the artist tag of the selected song or songs is changed.</string>
+    <string name="merge_artist_failed">Could not change the artist (permission refused or the file could not be written)</string>
+    <string name="add_to_artist_done_to">Added to “%1$s”</string>
+    <string name="add_to_artist_same">Already under “%1$s”</string>
 </resources>

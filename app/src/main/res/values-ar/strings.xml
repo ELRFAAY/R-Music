@@ -784,4 +784,7 @@
     <string name="r_service_log_empty">السجل فاضي: مفيش حاجة شالت الإشعار لحد دلوقتي</string>
     <string name="merge_into_artist">إضافة إلى فنان</string>
     <string name="merge_into_artist_message">اختار فنان أو اكتب اسم. بيتغيّر بس تاج الفنان للأغنية (أو أغاني الألبوم) المختارة.</string>
+    <string name="merge_artist_failed">ما اتغيّرش الفنان (الإذن اترفض أو الملف ما اتكتبش)</string>
+    <string name="add_to_artist_done_to">اتضافت إلى «%1$s»</string>
+    <string name="add_to_artist_same">موجودة أصلاً عند «%1$s»</string>
 </resources>
