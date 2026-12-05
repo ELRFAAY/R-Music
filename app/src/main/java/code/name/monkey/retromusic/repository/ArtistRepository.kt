@@ -257,6 +257,16 @@ class RealArtistRepository(
             SortOrder.ArtistSortOrder.ARTIST_Z_A -> {
                 artists.sortedWith { a1, a2 -> collator.compare(a2.name, a1.name) }
             }
+            SortOrder.ArtistSortOrder.ARTIST_NUMBER_OF_SONGS ->
+                artists.sortedWith { a1, a2 ->
+                    val c = a2.songCount.compareTo(a1.songCount)
+                    if (c != 0) c else collator.compare(a1.name, a2.name)
+                }
+            SortOrder.ArtistSortOrder.ARTIST_NUMBER_OF_SONGS_ASC ->
+                artists.sortedWith { a1, a2 ->
+                    val c = a1.songCount.compareTo(a2.songCount)
+                    if (c != 0) c else collator.compare(a1.name, a2.name)
+                }
             else -> artists
         }
     }

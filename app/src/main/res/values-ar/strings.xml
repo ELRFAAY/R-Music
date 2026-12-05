@@ -461,6 +461,8 @@
     <string name="sort_order_year">السنة</string>
     <string name="sort_order_year_asc">السنة تصاعدياً</string>
     <string name="sort_order_year_desc">السنة تنازلياً</string>
+    <string name="artist_sort_most_songs">الأكثر أغاني أولًا</string>
+    <string name="artist_sort_fewest_songs">الأقل أغاني أولًا</string>
     <string name="sort_order_z_a">تنازلي</string>
     <string name="speaker_disabled">تم تعطيل التشغيل من السماعة الداخلية</string>
     <string name="speech_not_supported">عذرا! جهازك لايدعم الادخال الصوتي</string>

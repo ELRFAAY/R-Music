@@ -454,6 +454,8 @@
     <string name="sort_order_year">Year</string>
     <string name="sort_order_year_asc">Year ascending</string>
     <string name="sort_order_year_desc">Year descending</string>
+    <string name="artist_sort_most_songs">Most songs first</string>
+    <string name="artist_sort_fewest_songs">Fewest songs first</string>
     <string name="sort_order_z_a">Descending</string>
     <string name="speaker_disabled">Internal speaker playback is disabled</string>
     <string name="speech_not_supported">Sorry! Your device doesn\'t support speech input</string>

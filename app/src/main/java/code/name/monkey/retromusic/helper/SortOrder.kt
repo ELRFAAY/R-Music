@@ -32,6 +32,9 @@ class SortOrder {
             /* Artist sort order Z-A */
             const val ARTIST_Z_A = "$ARTIST_A_Z DESC"
 
+            /* Artist sort order fewest songs first (own value, sorted in code) */
+            const val ARTIST_NUMBER_OF_SONGS_ASC = "artist_number_of_songs_asc"
+
             /* Artist sort order number of songs */
             const val ARTIST_NUMBER_OF_SONGS = MediaStore.Audio.Artists.NUMBER_OF_TRACKS + " DESC"
 
