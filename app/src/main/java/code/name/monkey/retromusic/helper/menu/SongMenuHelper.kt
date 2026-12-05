@@ -14,6 +14,8 @@
  */
 package code.name.monkey.retromusic.helper.menu
 
+import androidx.lifecycle.lifecycleScope
+import code.name.monkey.retromusic.util.freshArtistId
 import code.name.monkey.retromusic.adapter.artist.GlassPopupMenu
 import android.content.Intent
 import android.view.MenuItem
@@ -123,10 +125,13 @@ object SongMenuHelper : KoinComponent {
                 return true
             }
             R.id.action_go_to_artist -> {
-                activity.findNavController(R.id.fragment_container).navigate(
-                    R.id.artistDetailsFragment,
-                    bundleOf(EXTRA_ARTIST_ID to song.artistId)
-                )
+                activity.lifecycleScope.launch {
+                    val artistId = song.freshArtistId()
+                    activity.findNavController(R.id.fragment_container).navigate(
+                        R.id.artistDetailsFragment,
+                        bundleOf(EXTRA_ARTIST_ID to artistId)
+                    )
+                }
                 return true
             }
             R.id.action_hide_from_songs -> {

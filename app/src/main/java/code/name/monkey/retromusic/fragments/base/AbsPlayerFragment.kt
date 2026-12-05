@@ -14,6 +14,7 @@
  */
 package code.name.monkey.retromusic.fragments.base
 
+import code.name.monkey.retromusic.util.freshArtistId
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ContentUris
@@ -568,10 +569,13 @@ fun goToArtist(activity: Activity) {
             collapsePanel()
         }
 
-        findNavController(R.id.fragment_container).navigate(
-            R.id.artistDetailsFragment,
-            bundleOf(EXTRA_ARTIST_ID to song.artistId)
-        )
+        lifecycleScope.launch {
+            val artistId = song.freshArtistId()
+            findNavController(R.id.fragment_container).navigate(
+                R.id.artistDetailsFragment,
+                bundleOf(EXTRA_ARTIST_ID to artistId)
+            )
+        }
     }
 }
 
