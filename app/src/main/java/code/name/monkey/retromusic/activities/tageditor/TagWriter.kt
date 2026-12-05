@@ -41,7 +41,7 @@ class TagWriter {
             if (value.any { it.code > 0xFF } && tag is org.jaudiotagger.tag.id3.AbstractID3v2Tag) {
                 runCatching {
                     val frame = tag.getFirstField(key) as? org.jaudiotagger.tag.id3.AbstractID3v2Frame
-                    (frame?.body as? org.jaudiotagger.tag.id3.AbstractID3v2FrameBody)
+                    (frame?.body as? org.jaudiotagger.tag.id3.framebody.AbstractID3v2FrameBody)
                         ?.textEncoding = org.jaudiotagger.tag.id3.valuepair.TextEncoding.UTF_16
                 }
             }
