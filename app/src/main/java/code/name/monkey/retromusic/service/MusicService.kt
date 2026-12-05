@@ -852,6 +852,18 @@ class MusicService : MediaBrowserServiceCompat(),
         }
     }
 
+    /** Swaps queue entries for fresh copies (same id) after their tags changed, so the player shows the new artist. */
+    fun replaceSongsById(fresh: Map<Long, Song>) {
+        if (fresh.isEmpty()) return
+        fun swap(list: ArrayList<Song>) {
+            for (i in list.indices) fresh[list[i].id]?.let { list[i] = it }
+        }
+        swap(playingQueue)
+        swap(originalPlayingQueue)
+        notifyChange(QUEUE_CHANGED)
+        notifyChange(META_CHANGED)
+    }
+
     /** Re-opens the current song (original or singer-only file) and continues from the same spot. */
     fun reloadCurrentKeepingPosition() {
         val pos = songProgressMillis

@@ -93,6 +93,17 @@ object MergeIntoArtist {
                             return@setPositiveButton
                         }
                         main.artistMerger.addToArtist(songs, target) {
+                            activity.lifecycleScope.launch {
+                                val fresh = withContext(Dispatchers.IO) {
+                                    val repo = get<code.name.monkey.retromusic.repository.SongRepository>(
+                                        code.name.monkey.retromusic.repository.SongRepository::class.java
+                                    )
+                                    songs.associate { it.id to repo.song(it.id) }
+                                        .filterValues { it.id > 0 }
+                                }
+                                code.name.monkey.retromusic.helper.MusicPlayerRemote.musicService
+                                    ?.replaceSongsById(fresh)
+                            }
                             val libraryViewModel = activity.getViewModel() as LibraryViewModel
                             libraryViewModel.forceReload(ReloadType.Songs)
                             libraryViewModel.forceReload(ReloadType.Albums)
