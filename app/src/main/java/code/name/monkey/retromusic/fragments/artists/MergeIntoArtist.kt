@@ -103,6 +103,14 @@ object MergeIntoArtist {
                                 }
                                 code.name.monkey.retromusic.helper.MusicPlayerRemote.musicService
                                     ?.replaceSongsById(fresh)
+                                // The library must now hold the new name; if not, say what it holds.
+                                fresh.values.firstOrNull { key(it.artistName) != key(target) }?.let {
+                                    Toast.makeText(
+                                        activity,
+                                        "Library still says: \"${it.artistName}\" (wanted \"$target\")",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
                             }
                             val libraryViewModel = activity.getViewModel() as LibraryViewModel
                             libraryViewModel.forceReload(ReloadType.Songs)

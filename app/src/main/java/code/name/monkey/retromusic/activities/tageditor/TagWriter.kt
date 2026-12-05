@@ -32,6 +32,21 @@ class TagWriter {
 
     companion object {
 
+        /**
+         * Sets a text field. In ID3 tags the text is stored as UTF-16 when it has anything outside Latin-1
+         * (Arabic, ...), so every reader (MediaStore included) decodes it the same way.
+         */
+        private fun setTextField(tag: org.jaudiotagger.tag.Tag, key: org.jaudiotagger.tag.FieldKey, value: String) {
+            tag.setField(key, value)
+            if (value.any { it.code > 0xFF } && tag is org.jaudiotagger.tag.id3.AbstractID3v2Tag) {
+                runCatching {
+                    val frame = tag.getFirstField(key) as? org.jaudiotagger.tag.id3.AbstractID3v2Frame
+                    (frame?.body as? org.jaudiotagger.tag.id3.AbstractID3v2FrameBody)
+                        ?.textEncoding = org.jaudiotagger.tag.id3.valuepair.TextEncoding.UTF_16
+                }
+            }
+        }
+
         suspend fun scan(context: Context, toBeScanned: List<String?>?) {
             if (toBeScanned.isNullOrEmpty()) {
                 Log.i("scan", "scan: Empty")
@@ -81,7 +96,7 @@ class TagWriter {
                                         if (newValue.isEmpty()) {
                                             tag.deleteField(key)
                                         } else {
-                                            tag.setField(key, newValue)
+                                            setTextField(tag, key, newValue)
                                         }
                                     }
                                 } catch (e: FieldDataInvalidException) {
@@ -155,7 +170,7 @@ class TagWriter {
                 for (filePath in info.filePaths!!) {
                     try {
                         val originFile = File(filePath)
-                        val cacheFile = File(context.cacheDir, originFile.name)
+                        val cacheFile = File(context.cacheDir, "${cacheFiles.size}_${originFile.name}")
                         cacheFiles.add(cacheFile)
 
                         originFile.inputStream().use { input ->
@@ -175,7 +190,7 @@ class TagWriter {
                                         if (newValue.isEmpty()) {
                                             tag.deleteField(key)
                                         } else {
-                                            tag.setField(key, newValue)
+                                            setTextField(tag, key, newValue)
                                         }
                                     }
                                 } catch (e: FieldDataInvalidException) {
