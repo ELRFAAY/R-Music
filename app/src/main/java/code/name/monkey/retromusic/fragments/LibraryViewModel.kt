@@ -168,7 +168,16 @@ class LibraryViewModel(
                 it.albumId !in pinnedAlbums && it.id !in hidden && it.id !in stillRemoved
             }
                 .distinctBy { it.albumId }
-            var picked = shown + rest.take((count - shown.size).coerceAtLeast(0))
+            // Pinned covers stay; the rest is a different mix every time: songs near the top of the
+            // list (most played / latest) are likelier, but a wider pool gets its turn too.
+            val need = (count - shown.size).coerceAtLeast(0)
+            val pool = rest.take((need * 3).coerceAtLeast(need))
+            val mixed = pool.withIndex()
+                .sortedBy { (i, _) -> i + kotlin.random.Random.nextFloat() * need * 1.5f }
+                .map { it.value }
+                .take(need)
+                .shuffled()
+            var picked = shown + mixed
             if (picked.isEmpty()) {
                 picked = repository.allSongs().distinctBy { it.albumId }.shuffled().take(count)
             }
