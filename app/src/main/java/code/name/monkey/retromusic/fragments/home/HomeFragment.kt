@@ -106,7 +106,12 @@ class HomeFragment :
             homeAdapter.swapData(it)
         }
         libraryViewModel.getHomeCovers().observe(viewLifecycleOwner) {
-            binding.coverGrid.setCovers(it, libraryViewModel.getHomeStacks().value.orEmpty())
+            // Re-applying the same covers would restart the wall in front of the user: skip it.
+            val stacks = libraryViewModel.getHomeStacks().value.orEmpty()
+            val sig = it.map { s -> s.id } to stacks.mapValues { e -> e.value.map { s -> s.id } }
+            if (sig == lastWallSignature) return@observe
+            lastWallSignature = sig
+            binding.coverGrid.setCovers(it, stacks)
         }
         // The wall fills the whole visible area; the lists start below it.
         binding.container.doOnLayout {
@@ -351,6 +356,8 @@ class HomeFragment :
         )
         reloadWallCovers()
     }
+
+    private var lastWallSignature: Pair<List<Long>, Map<Long, List<Long>>>? = null
 
     private fun reloadWallCovers() {
         libraryViewModel.loadHomeCovers(
@@ -715,6 +722,7 @@ class HomeFragment :
 
     override fun onDestroyView() {
         super.onDestroyView()
+        lastWallSignature = null
         wallMenu?.dismiss()
         restoreStatusBarIcons()
         _binding = null

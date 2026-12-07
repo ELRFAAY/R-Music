@@ -118,6 +118,9 @@ class LibraryViewModel(
      * songs (source 0) or the most played ones (source 1). A fresh install with no history falls
      * back to a random pick from the library so the wall is never empty.
      */
+    /** Ids of the randomly mixed wall covers, drawn once per app start. */
+    private var sessionMix: List<Long>? = null
+
     fun loadHomeCovers(source: Int, count: Int) {
         viewModelScope.launch(IO) {
             val primary = if (source == 1) {
@@ -172,11 +175,18 @@ class LibraryViewModel(
             // list (most played / latest) are likelier, but a wider pool gets its turn too.
             val need = (count - shown.size).coerceAtLeast(0)
             val pool = rest.take((need * 3).coerceAtLeast(need))
-            val mixed = pool.withIndex()
-                .sortedBy { (i, _) -> i + kotlin.random.Random.nextFloat() * need * 1.5f }
-                .map { it.value }
+            // keys are drawn once per song: a random key inside the comparator breaks sorting
+            // The mix is drawn once per app start and then kept, so the wall never reshuffles in front of the user.
+            val keptOrder = sessionMix
+            val mixed = if (keptOrder != null) {
+                val byId = pool.associateBy { it.id }
+                (keptOrder.mapNotNull { byId[it] } + pool.filter { it.id !in keptOrder }).take(need)
+            } else pool.mapIndexed { i, song -> song to (i + kotlin.random.Random.nextFloat() * need * 1.5f) }
+                .sortedBy { it.second }
+                .map { it.first }
                 .take(need)
                 .shuffled()
+                .also { if (need > 0 && it.isNotEmpty()) sessionMix = it.map { s -> s.id } }
             var picked = shown + mixed
             if (picked.isEmpty()) {
                 picked = repository.allSongs().distinctBy { it.albumId }.shuffled().take(count)
