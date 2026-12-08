@@ -146,7 +146,7 @@ class FoldersFragment : AbsMainActivityFragment(R.layout.fragment_folder),
             })
         run {
             // Always reopen the folder that was open last (the stored crumb chain could be an odd path).
-            val candidate = if (saveLastDirectory) lastDirectory else startDirectory
+            val candidate = lastDirectory
             val restoreDir = if (candidate.isDirectory) candidate
             else if (startDirectory.isDirectory) startDirectory else defaultStartDirectory
             switchToFileAdapter()
@@ -389,7 +389,9 @@ class FoldersFragment : AbsMainActivityFragment(R.layout.fragment_folder),
             R.id.action_close_folder -> {
                 // Leave the Folders tab; the open folder is remembered and is where it comes back to.
                 saveScrollPosition()
-                findNavController().navigate(R.id.action_home, null, navOptions)
+                if (!findNavController().popBackStack()) {
+                    findNavController().navigate(R.id.action_home, null, navOptions)
+                }
                 return true
             }
 
@@ -501,9 +503,8 @@ class FoldersFragment : AbsMainActivityFragment(R.layout.fragment_folder),
             return
         }
         val path = crumb.file.path
-        if (saveLastDirectory) {
-            lastDirectory = crumb.file;
-        }
+        // always remembered, whatever the old "save last folder" switch says
+        lastDirectory = crumb.file
         if (path == "/" || path == "/storage" || path == "/storage/emulated") {
             switchToStorageAdapter()
         } else {
