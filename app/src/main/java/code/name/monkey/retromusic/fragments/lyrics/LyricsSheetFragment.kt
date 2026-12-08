@@ -247,6 +247,9 @@ class LyricsSheetFragment : BottomSheetDialogFragment() {
     }
 
     /** Lets the user type or paste the lyrics when none are found (or fix the ones that are shown). */
+    /** Opened from the player's Edit button: cancelling goes straight back to the player. */
+    private fun editOnly() = arguments?.getBoolean(ARG_EDIT) == true
+
     private fun showManualDialog() {
         val song = currentSong ?: return
         val ctx = requireContext()
@@ -273,8 +276,12 @@ class LyricsSheetFragment : BottomSheetDialogFragment() {
             MaterialAlertDialogBuilder(ctx)
                 .setTitle(R.string.lyrics_add_manual)
                 .setView(holder)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok) { _, _ -> saveManual(song, input.text.toString()) }
+                .setNegativeButton(android.R.string.cancel) { _, _ -> if (editOnly()) dismissAllowingStateLoss() }
+                .setOnCancelListener { if (editOnly()) dismissAllowingStateLoss() }
+                .setPositiveButton(android.R.string.ok) { _, _ ->
+                    saveManual(song, input.text.toString())
+                    if (editOnly()) dismissAllowingStateLoss()
+                }
                 .show()
         }
     }

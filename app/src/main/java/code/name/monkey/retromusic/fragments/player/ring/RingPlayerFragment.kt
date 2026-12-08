@@ -94,10 +94,6 @@ class RingPlayerFragment : AbsPlayerFragment(R.layout.fragment_ring_player),
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentRingPlayerBinding.bind(view)
         updateSnow()
-        binding.timePill.setOnClickListener {
-            PreferenceUtil.muzioTimeRemaining = !PreferenceUtil.muzioTimeRemaining
-            updateTimePill()
-        }
 
         binding.playerToolbar.apply {
             inflateMenu(R.menu.menu_player)
@@ -835,13 +831,10 @@ class RingPlayerFragment : AbsPlayerFragment(R.layout.fragment_ring_player),
         // ("-remaining") on the right. A tap swaps the countdown for the elapsed time.
         pill.textDirection = android.view.View.TEXT_DIRECTION_LTR
         val total = code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(lastTotalMs.toLong())
-        val right = if (PreferenceUtil.muzioTimeRemaining) {
-            "-" + code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(
-                (lastTotalMs - lastProgressMs).coerceAtLeast(0).toLong()
-            )
-        } else {
-            code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(lastProgressMs.toLong())
-        }
+        // Right side: always the countdown (-3:00, -2:59, ...).
+        val right = "-" + code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(
+            (lastTotalMs - lastProgressMs).coerceAtLeast(0).toLong()
+        )
         pill.text = "\u200E$total / $right"
     }
 

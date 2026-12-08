@@ -364,7 +364,7 @@ class FoldersFragment : AbsMainActivityFragment(R.layout.fragment_folder),
     }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
-        // X: leave the folder (back to the storage list); the folder is remembered and reopens next time.
+        // X: leave the Folders tab; the folder is remembered and reopens next time.
         menu.add(0, R.id.action_close_folder, 0, R.string.action_cancel)
             .setIcon(R.drawable.ic_close)
             .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
@@ -387,7 +387,9 @@ class FoldersFragment : AbsMainActivityFragment(R.layout.fragment_folder),
     override fun onMenuItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.action_close_folder -> {
-                switchToStorageAdapter()
+                // Leave the Folders tab; the open folder is remembered and is where it comes back to.
+                saveScrollPosition()
+                findNavController().navigate(R.id.action_home, null, navOptions)
                 return true
             }
 
