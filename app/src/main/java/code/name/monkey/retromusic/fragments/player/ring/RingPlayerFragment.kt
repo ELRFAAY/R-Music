@@ -830,11 +830,12 @@ class RingPlayerFragment : AbsPlayerFragment(R.layout.fragment_ring_player),
         // Always left-to-right, whatever the app language.
         pill.textDirection = android.view.View.TEXT_DIRECTION_LTR
         val total = code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(lastTotalMs.toLong())
-        // Right side: the countdown (-3:00, -2:59, ...); left side: the song length.
+        // On the phone the text shows mirrored, so the string is written countdown-first: the screen then has
+        // the fixed song length on the left and the countdown (-3:00, -2:59, ...) on the right.
         val right = "-" + code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(
             (lastTotalMs - lastProgressMs).coerceAtLeast(0).toLong()
         )
-        pill.text = "\u200E$total / $right"
+        pill.text = "\u200E$right / $total"
     }
 
     override fun onProgressChanged(
