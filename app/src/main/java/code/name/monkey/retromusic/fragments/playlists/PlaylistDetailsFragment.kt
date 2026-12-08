@@ -1,5 +1,6 @@
 package code.name.monkey.retromusic.fragments.playlists
 
+import code.name.monkey.retromusic.util.withFreshTags
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Menu
@@ -95,7 +96,12 @@ class PlaylistDetailsFragment : AbsMainActivityFragment(R.layout.fragment_playli
             binding.collapsingAppBarLayout.title = playlist.playlistEntity.playlistName
         }
         viewModel.getSongs().observe(viewLifecycleOwner) {
-            songs(it.toSongs())
+            val entities = it.toSongs()
+            songs(entities)
+            viewLifecycleOwner.lifecycleScope.launch {
+                val fresh = entities.withFreshTags()
+                if (_binding != null && fresh != entities) songs(fresh)
+            }
         }
         viewModel.playlistExists().observe(viewLifecycleOwner) {
             if (!it) {
