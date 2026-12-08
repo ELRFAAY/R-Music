@@ -755,9 +755,10 @@ class MusicService : MediaBrowserServiceCompat(),
                             isForeground = false
                             startForegroundOrNotify()
                         } else {
-                            // Paused and removed on purpose: close the player like before.
+                            // Paused and removed (swipe or a system clean-up): the player stays, so the
+                            // notification is put back. The X button is the way to close it.
                             pendingQuit = false
-                            quit()
+                            if (!isQuitting) startForegroundOrNotify()
                         }
                     }
 

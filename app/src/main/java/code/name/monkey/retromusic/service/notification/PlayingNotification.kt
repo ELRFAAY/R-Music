@@ -132,6 +132,8 @@ class PlayingNotification(
             )
         }
         setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        // Cannot be swiped away or wiped by a "clear all" / memory cleaner; the X button closes the player.
+        setOngoing(true)
     }
 
     fun updateMetadata(song: Song, onUpdate: () -> Unit) {
