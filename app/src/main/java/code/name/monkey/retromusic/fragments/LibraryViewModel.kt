@@ -167,8 +167,14 @@ class LibraryViewModel(
                     PreferenceUtil.homeCoversRemoved = removed.filterKeys { it in stillRemoved }
                 }
             }
+            // songs of playlists the user kept off the home display list
+            val excludedPlaylists = PreferenceUtil.homeWallExcludedPlaylists
+            val fromExcluded: Set<Long> = if (excludedPlaylists.isEmpty()) emptySet() else
+                repository.fetchPlaylistWithSongs().filter { it.playlistEntity.playListId in excludedPlaylists }
+                    .flatMap { pl -> pl.songs.map { it.id } }.toSet()
             val rest = primary.filter {
-                it.albumId !in pinnedAlbums && it.id !in hidden && it.id !in stillRemoved
+                it.albumId !in pinnedAlbums && it.id !in hidden && it.id !in stillRemoved &&
+                    it.id !in fromExcluded
             }
                 .distinctBy { it.albumId }
             // Pinned covers stay; the rest is a different mix every time: songs near the top of the

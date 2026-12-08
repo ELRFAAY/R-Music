@@ -310,18 +310,53 @@ class SongsFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, GridLay
             requireActivity().invalidateOptionsMenu()
             return
         }
-        val checked = BooleanArray(songs.size) { true }
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+        val ctx = requireContext()
+        val selected = HashSet<Long>()
+        var shown: List<code.name.monkey.retromusic.model.Song> = songs
+        val list = android.widget.ListView(ctx).apply { choiceMode = android.widget.ListView.CHOICE_MODE_MULTIPLE }
+        fun labels() = shown.map { "${it.title} - ${it.artistName}" }
+        fun refill() {
+            list.adapter = android.widget.ArrayAdapter(ctx, android.R.layout.simple_list_item_multiple_choice, labels())
+            shown.forEachIndexed { i, song -> list.setItemChecked(i, song.id in selected) }
+        }
+        list.setOnItemClickListener { _, _, pos, _ ->
+            val id = shown[pos].id
+            if (list.isItemChecked(pos)) selected.add(id) else selected.remove(id)
+        }
+        val search = android.widget.EditText(ctx).apply {
+            hint = getString(R.string.action_search)
+            textDirection = android.view.View.TEXT_DIRECTION_LOCALE
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun afterTextChanged(e: android.text.Editable?) {
+                    val q = e?.toString()?.trim().orEmpty()
+                    shown = if (q.isEmpty()) songs else songs.filter {
+                        it.title.contains(q, true) || it.artistName.contains(q, true)
+                    }
+                    refill()
+                }
+                override fun beforeTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) = Unit
+                override fun onTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) = Unit
+            })
+        }
+        val holder = android.widget.LinearLayout(ctx).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            val pad = (16 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, 0)
+            addView(search)
+            addView(list, android.widget.LinearLayout.LayoutParams(-1, (320 * resources.displayMetrics.density).toInt()))
+        }
+        refill()
+        fun restore(ids: Set<Long>) {
+            PreferenceUtil.hiddenSongIds = hiddenIds - ids
+            libraryViewModel.forceReload(ReloadType.Songs)
+            requireActivity().invalidateOptionsMenu()
+        }
+        // Tick the songs to bring back, then "Restore"; "Restore all" brings back every hidden song.
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.hidden_songs)
-            .setMultiChoiceItems(
-                songs.map { "${it.title} - ${it.artistName}" }.toTypedArray(), checked
-            ) { _, which, isChecked -> checked[which] = isChecked }
-            .setPositiveButton(R.string.hidden_songs_apply) { _, _ ->
-                val restored = songs.filterIndexed { i, _ -> !checked[i] }.map { it.id }.toSet()
-                PreferenceUtil.hiddenSongIds = hiddenIds - restored
-                libraryViewModel.forceReload(ReloadType.Songs)
-                requireActivity().invalidateOptionsMenu()
-            }
+            .setView(holder)
+            .setPositiveButton(R.string.hidden_songs_apply) { _, _ -> restore(selected) }
+            .setNeutralButton(R.string.hidden_songs_restore_all) { _, _ -> restore(songs.map { it.id }.toSet()) }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }

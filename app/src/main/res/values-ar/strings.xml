@@ -789,4 +789,8 @@
     <string name="merge_artist_failed">ما اتغيّرش الفنان (الإذن اترفض أو الملف ما اتكتبش)</string>
     <string name="add_to_artist_done_to">اتضافت إلى «%1$s»</string>
     <string name="add_to_artist_same">موجودة أصلاً عند «%1$s»</string>
+    <string name="hidden_songs_restore_all">استرجاع الكل</string>
+    <string name="playlist_toggle_on_wall">إخفاء / إظهار في الرئيسية</string>
+    <string name="playlist_hidden_from_wall">القائمة مخفية من قائمة العرض</string>
+    <string name="playlist_shown_on_wall">القائمة رجعت تظهر في قائمة العرض</string>
 </resources>

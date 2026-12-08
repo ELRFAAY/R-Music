@@ -25,6 +25,7 @@ import code.name.monkey.retromusic.dialogs.RenamePlaylistDialog
 import code.name.monkey.retromusic.dialogs.SavePlaylistDialog
 import code.name.monkey.retromusic.helper.MusicPlayerRemote
 import code.name.monkey.retromusic.repository.RealRepository
+import code.name.monkey.retromusic.util.PreferenceUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -70,6 +71,18 @@ object PlaylistMenuHelper : KoinComponent {
             R.id.action_delete_playlist -> {
                 DeletePlaylistDialog.create(playlistWithSongs.playlistEntity)
                     .show(activity.supportFragmentManager, "DELETE_PLAYLIST")
+                return true
+            }
+            R.id.action_toggle_playlist_on_wall -> {
+                val id = playlistWithSongs.playlistEntity.playListId
+                val hidden = PreferenceUtil.homeWallExcludedPlaylists
+                val nowHidden = id !in hidden
+                PreferenceUtil.homeWallExcludedPlaylists = if (nowHidden) hidden + id else hidden - id
+                android.widget.Toast.makeText(
+                    activity,
+                    if (nowHidden) R.string.playlist_hidden_from_wall else R.string.playlist_shown_on_wall,
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
                 return true
             }
             R.id.action_save_playlist -> {

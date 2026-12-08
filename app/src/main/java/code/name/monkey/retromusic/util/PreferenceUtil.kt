@@ -943,6 +943,12 @@ object PreferenceUtil {
             putString("home_covers_removed", v.entries.joinToString(",") { "${it.key}:${it.value}" })
         }
 
+    /** Playlists kept out of the home display list: their songs never show up on the wall. */
+    var homeWallExcludedPlaylists: Set<Long>
+        get() = sharedPreferences.getString("home_wall_excluded_playlists", "").orEmpty()
+            .split(",").mapNotNull { it.toLongOrNull() }.toSet()
+        set(v) = sharedPreferences.edit { putString("home_wall_excluded_playlists", v.joinToString(",")) }
+
     /** Songs played while incognito: they are left out of the home display list until played normally. */
     var incognitoHidden: Set<Long>
         get() = sharedPreferences.getString("incognito_hidden_ids", "").orEmpty()

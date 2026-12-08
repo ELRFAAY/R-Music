@@ -789,4 +789,8 @@
     <string name="merge_artist_failed">Could not change the artist (permission refused or the file could not be written)</string>
     <string name="add_to_artist_done_to">Added to “%1$s”</string>
     <string name="add_to_artist_same">Already under “%1$s”</string>
+    <string name="hidden_songs_restore_all">Restore all</string>
+    <string name="playlist_toggle_on_wall">Hide / show on home</string>
+    <string name="playlist_hidden_from_wall">Playlist hidden from the home display</string>
+    <string name="playlist_shown_on_wall">Playlist shown on the home display again</string>
 </resources>

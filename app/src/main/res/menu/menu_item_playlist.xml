@@ -20,6 +20,9 @@
         android:id="@+id/action_delete_playlist"
         android:title="@string/action_delete" />
     <item
+        android:id="@+id/action_toggle_playlist_on_wall"
+        android:title="@string/playlist_toggle_on_wall" />
+    <item
         android:id="@+id/action_save_playlist"
         android:title="@string/save_playlist_title" />
 
