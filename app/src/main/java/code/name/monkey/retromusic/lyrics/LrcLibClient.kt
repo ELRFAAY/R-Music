@@ -25,7 +25,11 @@ object LrcLibClient {
                     "&album_name=${enc(song.albumName)}&duration=$seconds"
         )
         if (exact != null) {
-            toFound(JSONObject(exact))?.let { return it }
+            // Even the "exact" answer is checked: a different song's words are worse than none.
+            val o = JSONObject(exact)
+            if (pick(listOf(o), cleanTitle(song.title), firstArtist(song.artistName), seconds) != null) {
+                toFound(o)?.let { return it }
+            }
         }
         // Tags of K-pop files are messy ("Title (Korean Ver.)", "Artist, Featured", file names, ...),
         // so after the strict lookups the search is relaxed step by step.
@@ -69,6 +73,8 @@ object LrcLibClient {
         val t = norm(title)
         val a = norm(artist)
         if (t.isEmpty()) return null
+        // A short or numeric title ("001") says nothing alone: the artist must match too.
+        if (t.length < 4 && a.isEmpty()) return null
         var best: JSONObject? = null
         var bestScore = -1
         for (o in items) {
