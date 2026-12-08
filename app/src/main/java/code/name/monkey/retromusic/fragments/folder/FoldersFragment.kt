@@ -144,12 +144,11 @@ class FoldersFragment : AbsMainActivityFragment(R.layout.fragment_folder),
                     }
                 }
             })
-        if (savedInstanceState == null) {
-            val restoreDir = if (saveLastDirectory) {
-                lastDirectory;
-            } else {
-                startDirectory;
-            }
+        run {
+            // Always reopen the folder that was open last (the stored crumb chain could be an odd path).
+            val candidate = if (saveLastDirectory) lastDirectory else startDirectory
+            val restoreDir = if (candidate.isDirectory) candidate
+            else if (startDirectory.isDirectory) startDirectory else defaultStartDirectory
             switchToFileAdapter()
             setCrumb(
                 Crumb(
@@ -157,15 +156,6 @@ class FoldersFragment : AbsMainActivityFragment(R.layout.fragment_folder),
                 ),
                 true
             )
-        } else {
-            binding.breadCrumbs.restoreFromStateWrapper(
-                BundleCompat.getParcelable(
-                    savedInstanceState,
-                    CRUMBS,
-                    BreadCrumbLayout.SavedStateWrapper::class.java
-                )
-            )
-            LoaderManager.getInstance(this).initLoader(LOADER_ID, null, this)
         }
 
     }
@@ -374,6 +364,10 @@ class FoldersFragment : AbsMainActivityFragment(R.layout.fragment_folder),
     }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
+        // X: leave the folder (back to the storage list); the folder is remembered and reopens next time.
+        menu.add(0, R.id.action_close_folder, 0, R.string.action_cancel)
+            .setIcon(R.drawable.ic_close)
+            .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.add(0, R.id.action_scan, 0, R.string.scan_media)
             .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
         menu.add(0, R.id.action_go_to_start_directory, 1, R.string.action_go_to_start_directory)
@@ -392,6 +386,11 @@ class FoldersFragment : AbsMainActivityFragment(R.layout.fragment_folder),
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
+            R.id.action_close_folder -> {
+                switchToStorageAdapter()
+                return true
+            }
+
             R.id.action_go_to_start_directory -> {
                 setCrumb(
                     Crumb(
