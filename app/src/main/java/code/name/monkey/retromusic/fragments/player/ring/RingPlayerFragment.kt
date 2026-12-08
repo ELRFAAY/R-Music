@@ -11,6 +11,7 @@
  */
 package code.name.monkey.retromusic.fragments.player.ring
 
+import androidx.core.os.bundleOf
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.res.ColorStateList
@@ -280,8 +281,28 @@ class RingPlayerFragment : AbsPlayerFragment(R.layout.fragment_ring_player),
         requireActivity().supportFragmentManager.setFragmentResultListener(
             LyricsSheetFragment.RESULT_KEY, viewLifecycleOwner
         ) { _, _ -> updateLyrics() }
-        binding.lyricsSearch.setOnClickListener(openSheet)
-        binding.lyricsEdit.setOnClickListener(openSheet)
+        // Search: a web search for the words of this song (Google, or whatever search app is set).
+        binding.lyricsSearch.setOnClickListener {
+            val song = MusicPlayerRemote.currentSong
+            val query = "${song.title} ${song.artistName} lyrics كلمات"
+            val web = android.content.Intent(android.content.Intent.ACTION_WEB_SEARCH)
+                .putExtra(android.app.SearchManager.QUERY, query)
+            runCatching { startActivity(web) }.onFailure {
+                runCatching {
+                    startActivity(
+                        android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://www.google.com/search?q=" + android.net.Uri.encode(query))
+                        )
+                    )
+                }
+            }
+        }
+        // Edit: straight into the text editor of this song's lyrics.
+        binding.lyricsEdit.setOnClickListener {
+            LyricsSheetFragment().apply { arguments = bundleOf(LyricsSheetFragment.ARG_EDIT to true) }
+                .show(childFragmentManager, LyricsSheetFragment.TAG)
+        }
         binding.lyricsFont.setOnClickListener {
             lyricsScaleIndex = (lyricsScaleIndex + 1) % lyricsScales.size
             binding.ringLyrics.setTextScale(lyricsScales[lyricsScaleIndex])
@@ -810,15 +831,18 @@ class RingPlayerFragment : AbsPlayerFragment(R.layout.fragment_ring_player),
     private fun updateTimePill() {
         val pill = _binding?.timePill ?: return
         pill.isVisible = !showingLyrics
-        val elapsed = code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(lastProgressMs.toLong())
+        // Always left-to-right, whatever the app language: song length on the left, the countdown
+        // ("-remaining") on the right. A tap swaps the countdown for the elapsed time.
+        pill.textDirection = android.view.View.TEXT_DIRECTION_LTR
+        val total = code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(lastTotalMs.toLong())
         val right = if (PreferenceUtil.muzioTimeRemaining) {
             "-" + code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(
                 (lastTotalMs - lastProgressMs).coerceAtLeast(0).toLong()
             )
         } else {
-            code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(lastTotalMs.toLong())
+            code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(lastProgressMs.toLong())
         }
-        pill.text = "$elapsed / $right"
+        pill.text = "\u200E$total / $right"
     }
 
     override fun onProgressChanged(

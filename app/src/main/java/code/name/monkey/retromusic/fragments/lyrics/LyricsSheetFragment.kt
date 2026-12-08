@@ -97,6 +97,11 @@ class LyricsSheetFragment : BottomSheetDialogFragment() {
             currentPlain?.let { showPlain(it) }
         }
 
+        if (arguments?.getBoolean(ARG_EDIT) == true) {
+            currentSong = MusicPlayerRemote.currentSong
+            view.post { if (_binding != null) showManualDialog() }
+        }
+
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
@@ -423,5 +428,6 @@ class LyricsSheetFragment : BottomSheetDialogFragment() {
     companion object {
         const val TAG = "LYRICS_SHEET"
         const val RESULT_KEY = "lyrics_updated"
+        const val ARG_EDIT = "edit"
     }
 }
