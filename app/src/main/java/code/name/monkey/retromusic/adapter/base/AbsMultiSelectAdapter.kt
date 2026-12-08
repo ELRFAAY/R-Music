@@ -78,10 +78,33 @@ abstract class AbsMultiSelectAdapter<V : RecyclerView.ViewHolder?, I>(
         this.menuRes = menuRes
     }
 
+    /** Position of the item ticked last: the start of a range. */
+    private var anchorPosition = -1
+
+    /**
+     * Long press while selecting: everything between the last ticked item and this one gets ticked
+     * (tick the first song, scroll down, long-press the last one). Outside selection it just ticks.
+     */
+    protected fun longPressChecked(position: Int): Boolean {
+        val from = anchorPosition
+        if (actionMode == null || from < 0 || from == position || from >= itemCount) {
+            return toggleChecked(position)
+        }
+        for (i in minOf(from, position)..maxOf(from, position)) {
+            val id = getIdentifier(i) ?: continue
+            if (!checked.contains(id)) checked.add(id)
+        }
+        anchorPosition = position
+        notifyDataSetChanged()
+        updateCab()
+        return true
+    }
+
     protected fun toggleChecked(position: Int): Boolean {
         val identifier = getIdentifier(position) ?: return false
         if (!checked.remove(identifier)) {
             checked.add(identifier)
+            anchorPosition = position
         }
         notifyItemChanged(position)
         updateCab()
