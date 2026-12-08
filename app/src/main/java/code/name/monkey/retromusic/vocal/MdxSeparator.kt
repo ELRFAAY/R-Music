@@ -34,7 +34,7 @@ class MdxSeparator(modelFile: File) : AutoCloseable {
 
     private fun createSession(modelFile: File): OrtSession {
         val opts = OrtSession.SessionOptions()
-        val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
+        val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 3)
         opts.setIntraOpNumThreads(threads)
         // XNNPACK = faster CPU kernels for the convolutions; if this build cannot use it, carry on without
         try {

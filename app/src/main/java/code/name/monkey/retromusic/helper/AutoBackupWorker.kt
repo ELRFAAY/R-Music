@@ -27,6 +27,9 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) :
 
     override suspend fun doWork(): Result {
         if (!PreferenceUtil.autoBackupEnabled) return Result.success()
+        // Never zip the whole library data while music is playing (e.g. overnight): it competes with the audio.
+        val am = applicationContext.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+        if (am?.isMusicActive == true) return Result.retry()
         val done = BackupHelper.createBackup(
             applicationContext, BackupHelper.autoBackupName(), silent = true
         )

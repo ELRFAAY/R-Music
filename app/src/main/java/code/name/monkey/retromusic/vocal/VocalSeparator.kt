@@ -35,6 +35,8 @@ object VocalSeparator {
     private val modelUrl: String get() = MODEL_BASE + modelName
     private val modelMinBytes: Long get() = if (quality == "high") 60_000_000L else 25_000_000L
     private const val MAX_MINUTES = 15
+    private const val MAX_UNATTENDED_SONGS = 3
+    private var unattendedSongs = 0
 
     sealed class Status {
         object Idle : Status()
@@ -135,6 +137,19 @@ object VocalSeparator {
         if (hasStem(song)) {
             _status.value = Status.Ready(song.id)
             return
+        }
+        // Unattended (screen off, e.g. the owner fell asleep with a long queue): separating every new
+        // song keeps the CPU and RAM busy all night, the phone gets hot/slow and the playing audio
+        // turns into a buzz. After a few songs without the screen being on, play the original files.
+        val pm = c.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+        if (pm != null && !pm.isInteractive) {
+            if (++unattendedSongs > MAX_UNATTENDED_SONGS) {
+                Log.w(TAG, "screen off for $unattendedSongs songs: not separating this one")
+                _status.value = Status.Idle
+                return
+            }
+        } else {
+            unattendedSongs = 0
         }
         job?.cancel()
         job = scope.launch {

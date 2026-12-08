@@ -231,6 +231,7 @@ class RetroExoPlayer(context: Context) : AudioManagerPlayback(context), Player.L
             .setAudioAttributes(audioAttributes, false)
             .build()
         player.setWakeMode(C.WAKE_MODE_LOCAL)
+        player.addListener(this)
         context.showToast(R.string.unplayable_file)
     }
 
