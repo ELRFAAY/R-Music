@@ -239,6 +239,7 @@ class PlayerAlbumCoverFragment : AbsMusicServiceFragment(R.layout.fragment_playe
     }
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences, key: String?) {
+        if (_binding == null) return // the listener can fire after the view is gone
         when (key) {
             SHOW_LYRICS -> {
                 if (PreferenceUtil.showLyrics) {
