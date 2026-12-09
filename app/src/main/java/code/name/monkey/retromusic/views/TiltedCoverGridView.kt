@@ -160,11 +160,13 @@ class TiltedCoverGridView @JvmOverloads constructor(
     private val src = Rect()
     private val dst = RectF()
 
-    private var angleDeg = 15f
+    private var angleDeg = 13f
     private var darkness = 0.5f
     private var speedDpPerSec = 20f
 
     private var offsetPx = 0f
+    /** The reference video drifts at about 27 dp/s where the setting says 20: scale so the setting keeps its meaning. */
+    private val SPEED_SCALE = 1.35f
     private var lastFrameNanos = 0L
     private val density = resources.displayMetrics.density
 
@@ -426,7 +428,7 @@ class TiltedCoverGridView @JvmOverloads constructor(
             val now = System.nanoTime()
             if (lastFrameNanos != 0L) {
                 val dt = ((now - lastFrameNanos) / 1_000_000_000f).coerceAtMost(0.1f)
-                offsetPx += speedDpPerSec * density * dt
+                offsetPx += speedDpPerSec * SPEED_SCALE * density * dt
             }
             lastFrameNanos = now
             postInvalidateOnAnimation()
@@ -435,51 +437,72 @@ class TiltedCoverGridView @JvmOverloads constructor(
         }
     }
 
-    /** Layout numbers shared by drawing and tap detection. */
+    /** Layout numbers shared by drawing and tap detection. Cards are tall (2:3), like the reference video. */
     private class Grid(
-        val tile: Float,
-        val step: Float,
-        val cells: Int,
+        val tile: Float,      // card width
+        val tileH: Float,     // card height
+        val stepX: Float,
+        val stepY: Float,
+        val cols: Int,
+        val rows: Int,
         val startX: Float,
         val startY: Float
     )
 
     private fun gridFor(w: Float, h: Float): Grid {
-        // Tiles are sized from the short side so the wall looks the same in portrait and landscape.
-        val tile = min(w, h) / 3.2f
-        val step = tile + 6f * density
+        // Card width = 0.34 of the short side, so the wall looks the same in portrait and landscape.
+        val tile = min(w, h) * 0.34f
+        val tileH = tile * 1.5f
+        val gap = 8f * density
+        val stepX = tile + gap
+        val stepY = tileH + gap
         val diagonal = hypot(w, h)
         return Grid(
-            tile = tile,
-            step = step,
-            cells = ceil(diagonal / step).toInt() + 2,
+            tile = tile, tileH = tileH, stepX = stepX, stepY = stepY,
+            cols = ceil(diagonal / stepX).toInt() + 2,
+            rows = ceil(diagonal / stepY).toInt() + 2,
             startX = w / 2f - diagonal / 2f,
             startY = h / 2f - diagonal / 2f
         )
     }
 
-    /** Every column drifts down; [col] only changes where its covers start. */
-    private fun columnShiftAndFrac(step: Float): Pair<Int, Float> {
-        val shift = floor(offsetPx / step).toInt()
-        return shift to (offsetPx - shift * step)
+    /**
+     * Neighbouring columns drift in OPPOSITE directions (even columns down, odd columns up) and are
+     * staggered, as in the reference video. Returns the whole-card shift and the fraction in pixels.
+     */
+    private fun columnShiftAndFrac(col: Int, stepY: Float): Pair<Int, Float> {
+        val o = (if (col % 2 == 0) offsetPx else -offsetPx) + col * 0.38f * stepY
+        val shift = floor(o / stepY).toInt()
+        return shift to (o - shift * stepY)
     }
+
+    private val tilePath = android.graphics.Path()
 
     private fun drawGrid(canvas: Canvas, list: List<Bitmap>, w: Float, h: Float) {
         val g = gridFor(w, h)
-        val (shift, frac) = columnShiftAndFrac(g.step)
         val saved = canvas.save()
         canvas.rotate(-angleDeg, w / 2f, h / 2f)
-        for (col in 0 until g.cells) {
-            val x = g.startX + col * g.step
-            for (row in 0 until g.cells) {
-                val y = g.startY + (row - 1) * g.step + frac
-                val bitmap = list[Math.floorMod(row - shift + col * 3, list.size)]
-                src.set(0, 0, bitmap.width, bitmap.height)
-                dst.set(x, y, x + g.tile, y + g.tile)
+        val radius = g.tile * 0.1f
+        for (col in 0 until g.cols) {
+            val x = g.startX + col * g.stepX
+            val (shift, frac) = columnShiftAndFrac(col, g.stepY)
+            for (row in 0 until g.rows) {
+                val y = g.startY + (row - 1) * g.stepY + frac
+                val index = Math.floorMod(row - shift + col * 3, list.size)
+                val bitmap = list[index]
+                // centre-crop the (square) cover to the tall card
+                val cropW = (bitmap.height * g.tile / g.tileH).toInt().coerceAtMost(bitmap.width)
+                val left = (bitmap.width - cropW) / 2
+                src.set(left, 0, left + cropW, bitmap.height)
+                dst.set(x, y, x + g.tile, y + g.tileH)
+                val c = canvas.save()
+                tilePath.rewind()
+                tilePath.addRoundRect(dst, radius, radius, android.graphics.Path.Direction.CW)
+                canvas.clipPath(tilePath)
                 canvas.drawBitmap(bitmap, src, dst, tilePaint)
+                canvas.restoreToCount(c)
                 if (selectedIds.isNotEmpty() && coverSongs.size == list.size) {
-                    val id = coverSongs[Math.floorMod(row - shift + col * 3, list.size)].id
-                    if (id in selectedIds) drawSelectionMark(canvas, dst)
+                    if (coverSongs[index].id in selectedIds) drawSelectionMark(canvas, dst)
                 }
             }
         }
@@ -678,21 +701,21 @@ class TiltedCoverGridView @JvmOverloads constructor(
         val px = (w / 2f + dx * cos(rad) - dy * sin(rad)).toFloat()
         val py = (h / 2f + dx * sin(rad) + dy * cos(rad)).toFloat()
 
-        val colF = (px - g.startX) / g.step
+        val colF = (px - g.startX) / g.stepX
         val col = floor(colF).toInt()
-        if (col < 0 || col >= g.cells) return null
-        if ((colF - col) * g.step > g.tile) return null
-        val (shift, frac) = columnShiftAndFrac(g.step)
-        val rowF = (py - g.startY - frac) / g.step
+        if (col < 0 || col >= g.cols) return null
+        if ((colF - col) * g.stepX > g.tile) return null
+        val (shift, frac) = columnShiftAndFrac(col, g.stepY)
+        val rowF = (py - g.startY - frac) / g.stepY
         val rowMinus1 = floor(rowF).toInt()
-        if ((rowF - rowMinus1) * g.step > g.tile) return null
+        if ((rowF - rowMinus1) * g.stepY > g.tileH) return null
         val row = rowMinus1 + 1
-        if (row < 0 || row >= g.cells) return null
+        if (row < 0 || row >= g.rows) return null
         val index = Math.floorMod(row - shift + col * 3, list.size)
 
-        // Centre of that tile, rotated forward again so it matches where it is drawn.
-        val tileCx = g.startX + col * g.step + g.tile / 2f
-        val tileCy = g.startY + rowMinus1 * g.step + frac + g.tile / 2f
+        // Centre of that card, rotated forward again so it matches where it is drawn.
+        val tileCx = g.startX + col * g.stepX + g.tile / 2f
+        val tileCy = g.startY + rowMinus1 * g.stepY + frac + g.tileH / 2f
         val ox = tileCx - w / 2f
         val oy = tileCy - h / 2f
         val cx = (w / 2f + ox * cos(rad) + oy * sin(rad)).toFloat()
