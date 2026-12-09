@@ -72,10 +72,7 @@ class ArtistsFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, Gri
             setAdapter(android.widget.ArrayAdapter(ctx, android.R.layout.simple_dropdown_item_1line, names))
             threshold = 1; setSingleLine(); hint = getString(R.string.merge_artist_hint)
         }
-        val pad = (20 * resources.displayMetrics.density).toInt()
-        val holder = android.widget.FrameLayout(ctx).apply {
-            setPadding(pad, pad / 2, pad, 0); addView(input)
-        }
+        val holder = ArtistNameHistory.holder(ctx, input)
         com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.merge_artist)
             .setMessage(getString(R.string.merge_artist_message, artist.name))
@@ -84,6 +81,7 @@ class ArtistsFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, Gri
             .setPositiveButton(R.string.merge_artist_action) { _, _ ->
                 val t = input.text.toString().trim()
                 if (t.isNotEmpty() && t != artist.name) {
+                    ArtistNameHistory.remember(ctx, t)
                     artistMerger.merge(artist.songs, t) {
                         libraryViewModel.forceReload(ReloadType.Artists)
                     }

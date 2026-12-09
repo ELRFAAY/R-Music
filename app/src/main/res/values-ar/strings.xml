@@ -810,4 +810,5 @@
     <string name="pref_title_home_covers_motion">حركة الجدار</string>
     <string name="home_covers_motion_alternate">شرايط طالعة ونازلة</string>
     <string name="home_covers_motion_down">الكل بينزل (الشكل القديم)</string>
+    <string name="merge_recent_artists">آخر الفنانين المستخدمين</string>
 </resources>

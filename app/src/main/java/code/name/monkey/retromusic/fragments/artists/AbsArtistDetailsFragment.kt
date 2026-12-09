@@ -552,11 +552,7 @@ abstract class AbsArtistDetailsFragment : AbsMainActivityFragment(R.layout.fragm
             setSingleLine()
             hint = getString(R.string.merge_artist_hint)
         }
-        val holder = android.widget.FrameLayout(requireContext()).apply {
-            val pad = (20 * resources.displayMetrics.density).toInt()
-            setPadding(pad, pad / 2, pad, 0)
-            addView(input)
-        }
+        val holder = ArtistNameHistory.holder(requireContext(), input)
         materialDialog(R.string.merge_artist)
             .setMessage(getString(R.string.merge_artist_message, artist.name))
             .setView(holder)
@@ -564,6 +560,7 @@ abstract class AbsArtistDetailsFragment : AbsMainActivityFragment(R.layout.fragm
             .setPositiveButton(R.string.merge_artist_action) { _, _ ->
                 val target = input.text.toString().trim()
                 if (target.isNotEmpty() && target != artist.name) {
+                    ArtistNameHistory.remember(requireContext(), target)
                     artistMerger.merge(artist.songs, target) {
                         libraryViewModel.forceReload(ReloadType.Artists)
                         findNavController().navigateUp()

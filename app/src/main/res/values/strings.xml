@@ -804,4 +804,5 @@
     <string name="r_fix_artists_none">No changed artist names found. Only songs that were played at least once can be checked.</string>
     <string name="r_fix_artists_apply">Restore</string>
     <string name="r_fix_artists_done">Original names restored</string>
+    <string name="merge_recent_artists">Recent artists</string>
 </resources>

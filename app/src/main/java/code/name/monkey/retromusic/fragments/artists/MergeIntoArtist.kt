@@ -74,11 +74,7 @@ object MergeIntoArtist {
                 setSingleLine()
                 hint = activity.getString(R.string.merge_artist_hint)
             }
-            val holder = FrameLayout(activity).apply {
-                val pad = (20 * resources.displayMetrics.density).toInt()
-                setPadding(pad, pad / 2, pad, 0)
-                addView(input)
-            }
+            val holder = ArtistNameHistory.holder(activity, input)
             MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.merge_into_artist)
                 .setMessage(R.string.merge_into_artist_message)
@@ -88,6 +84,7 @@ object MergeIntoArtist {
                     val typed = input.text.toString().trim()
                     if (typed.isNotEmpty()) {
                         val target = canonical[key(typed)] ?: typed
+                        ArtistNameHistory.remember(activity, target)
                         if (songs.all { key(it.artistName) == key(target) && key(it.albumArtist ?: target) == key(target) }) {
                             Toast.makeText(activity, activity.getString(R.string.add_to_artist_same, target), Toast.LENGTH_LONG).show()
                             return@setPositiveButton
