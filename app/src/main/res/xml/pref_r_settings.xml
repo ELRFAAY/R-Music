@@ -86,6 +86,17 @@
             android:positiveButtonText="@null"
             android:title="@string/pref_title_home_covers_shape"
             app:useSimpleSummaryProvider="true" />
+        <code.name.monkey.appthemehelper.common.prefs.supportv7.ATEListPreference
+            android:defaultValue="alternate"
+            android:dependency="toggle_home_covers"
+            android:entries="@array/pref_home_covers_motion_titles"
+            android:entryValues="@array/pref_home_covers_motion_values"
+            android:key="home_covers_motion"
+            android:layout="@layout/list_item_view"
+            android:negativeButtonText="@null"
+            android:positiveButtonText="@null"
+            android:title="@string/pref_title_home_covers_motion"
+            app:useSimpleSummaryProvider="true" />
     </code.name.monkey.appthemehelper.common.prefs.supportv7.ATEPreferenceCategory>
     <code.name.monkey.appthemehelper.common.prefs.supportv7.ATEPreferenceCategory
         android:layout="@layout/preference_category_title"

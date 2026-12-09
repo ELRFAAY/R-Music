@@ -473,7 +473,8 @@ class TiltedCoverGridView @JvmOverloads constructor(
      * staggered, as in the reference video. Returns the whole-card shift and the fraction in pixels.
      */
     private fun columnShiftAndFrac(col: Int, stepY: Float): Pair<Int, Float> {
-        val o = (if (col % 2 == 0) offsetPx else -offsetPx) + col * 0.38f * stepY
+        val allDown = PreferenceUtil.homeCoversMotion == "down"
+        val o = (if (allDown || col % 2 == 0) offsetPx else -offsetPx) + col * 0.38f * stepY
         val shift = floor(o / stepY).toInt()
         return shift to (o - shift * stepY)
     }

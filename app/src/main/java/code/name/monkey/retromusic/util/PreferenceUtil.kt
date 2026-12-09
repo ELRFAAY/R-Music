@@ -831,6 +831,10 @@ object PreferenceUtil {
     val homeCoversShape: String
         get() = sharedPreferences.getString("home_covers_shape", "cover") ?: "cover"
 
+    /** "alternate" (neighbouring columns move opposite ways) or "down" (the old look: all move down). */
+    val homeCoversMotion: String
+        get() = sharedPreferences.getString("home_covers_motion", "alternate") ?: "alternate"
+
     val homeCoversCount: Int
         get() = (sharedPreferences.getStringOrDefault(HOME_COVERS_COUNT, "24").toIntOrNull()
             ?: 24).coerceIn(4, 48)

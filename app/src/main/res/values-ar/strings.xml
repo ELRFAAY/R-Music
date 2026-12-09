@@ -807,4 +807,7 @@
     <string name="r_fix_artists_none">مفيش أسماء فنانين متغيّرة. الأغاني اللي اتشغّلت مرة على الأقل بس هي اللي بتتفحص.</string>
     <string name="r_fix_artists_apply">استرجاع</string>
     <string name="r_fix_artists_done">الأسماء الأصلية رجعت</string>
+    <string name="pref_title_home_covers_motion">حركة الجدار</string>
+    <string name="home_covers_motion_alternate">شرايط طالعة ونازلة</string>
+    <string name="home_covers_motion_down">الكل بينزل (الشكل القديم)</string>
 </resources>

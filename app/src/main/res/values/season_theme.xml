@@ -69,4 +69,15 @@
         <item>cover</item>
         <item>tall</item>
     </string-array>
+    <string name="pref_title_home_covers_motion">Wall movement</string>
+    <string name="home_covers_motion_alternate">Strips up and down</string>
+    <string name="home_covers_motion_down">All down (old look)</string>
+    <string-array name="pref_home_covers_motion_titles">
+        <item>@string/home_covers_motion_alternate</item>
+        <item>@string/home_covers_motion_down</item>
+    </string-array>
+    <string-array name="pref_home_covers_motion_values" translatable="false">
+        <item>alternate</item>
+        <item>down</item>
+    </string-array>
 </resources>

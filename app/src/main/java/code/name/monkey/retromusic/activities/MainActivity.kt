@@ -88,11 +88,17 @@ class MainActivity : AbsCastActivity() {
     /** After a restore: offer to write the remembered artist merges into the files again. */
     private fun checkPendingArtistMerge() {
         val marker = code.name.monkey.retromusic.fragments.artists.ArtistMerger.pendingMarker(this)
-        if (!marker.exists()) return
+        // Also once per install of this version, without a restore: fixes names changed by earlier merges.
+        val repairKey = "artist_names_repair_v1"
+        val repairDue = !androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).getBoolean(repairKey, false)
+        if (!marker.exists() && !repairDue) return
         val merger = code.name.monkey.retromusic.fragments.artists.ArtistMerger
         lifecycleScope.launch {
             // Step 1 (automatic): original names back from the restored listening history.
             val originals = merger.findOriginalNames()
+            if (repairDue && merger.findPendingGroups() != null) {
+                androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).edit().putBoolean(repairKey, true).apply()
+            }
             if (originals.isNotEmpty()) {
                 artistMerger.restoreNames(originals) { applyPendingMerges(marker) }
             } else {
