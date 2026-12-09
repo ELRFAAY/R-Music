@@ -588,6 +588,11 @@ object BackupHelper : KoinComponent {
                         restoreImages(context, it, entry)
                     } else if (entry.isListeningEntry() && contents.contains(LISTENING_DATA)) {
                         restoreListeningData(it)
+                        // The restored history knows each song's original artist: repair on next start.
+                        runCatching {
+                            code.name.monkey.retromusic.fragments.artists.ArtistMerger.pendingMarker(context)
+                                .writeText("1")
+                        }
                     } else if (entry.isLyricsEntry() && contents.contains(LYRICS)) {
                         restoreLyrics(context, it, entry)
                     } else if (entry.isArtistGroupsEntry() && contents.contains(ARTIST_GROUPS)) {

@@ -90,6 +90,20 @@ class MainActivity : AbsCastActivity() {
         val marker = code.name.monkey.retromusic.fragments.artists.ArtistMerger.pendingMarker(this)
         if (!marker.exists()) return
         lifecycleScope.launch {
+            // First, automatically: songs whose artist differs from the one in the restored listening
+            // history get their original name back (one system permission prompt, no list).
+            val originals =
+                code.name.monkey.retromusic.fragments.artists.ArtistMerger.findOriginalNames()
+            if (originals.isNotEmpty()) {
+                artistMerger.restoreNames(originals) {
+                    // The pending merges are stale now; the marker is done.
+                    marker.delete()
+                    android.widget.Toast.makeText(
+                        this@MainActivity, R.string.r_fix_artists_done, android.widget.Toast.LENGTH_LONG
+                    ).show()
+                }
+                return@launch
+            }
             val groups =
                 code.name.monkey.retromusic.fragments.artists.ArtistMerger.findPendingGroups()
                     ?: return@launch // no songs yet (permission); try again at the next start

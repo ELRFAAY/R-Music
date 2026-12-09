@@ -160,43 +160,6 @@ class RSettingsFragment : AbsSettingsFragment() {
     }
 
     /** What the music service did to its notification (why it vanished). Copy it and send it. */
-    private val artistMerger = code.name.monkey.retromusic.fragments.artists.ArtistMerger(this)
-
-    /** Finds songs whose artist was changed by a merge and offers to write the original names back. */
-    private fun setupFixArtistNames() {
-        findPreference<Preference>("fix_artist_names")?.setOnPreferenceClickListener {
-            val ctx = requireContext()
-            viewLifecycleOwner.lifecycleScope.launch {
-                val groups = code.name.monkey.retromusic.fragments.artists.ArtistMerger.findOriginalNames()
-                if (groups.isEmpty()) {
-                    MaterialAlertDialogBuilder(ctx).setMessage(R.string.r_fix_artists_none)
-                        .setPositiveButton(android.R.string.ok, null).show()
-                    return@launch
-                }
-                val names = groups.keys.toList()
-                val labels = names.map { n ->
-                    val songs = groups.getValue(n)
-                    val cur = songs.map { it.artistName }.distinct().take(2).joinToString("، ")
-                    "$n  ←  $cur  (${songs.size})"
-                }.toTypedArray()
-                val checked = BooleanArray(names.size) { groups.getValue(names[it]).size <= 30 }
-                MaterialAlertDialogBuilder(ctx)
-                    .setTitle(R.string.r_fix_artists_title)
-                    .setMultiChoiceItems(labels, checked) { _, i, c -> checked[i] = c }
-                    .setPositiveButton(R.string.r_fix_artists_apply) { _, _ ->
-                        val chosen = names.indices.filter { checked[it] }
-                            .associate { names[it] to groups.getValue(names[it]) }
-                        if (chosen.isNotEmpty()) artistMerger.restoreNames(chosen) {
-                            context?.let { c -> android.widget.Toast.makeText(c, R.string.r_fix_artists_done, android.widget.Toast.LENGTH_LONG).show() }
-                        }
-                    }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show()
-            }
-            true
-        }
-    }
-
     private fun setupServiceLogPreference() {
         val pref = findPreference<Preference>("service_log") ?: return
         pref.setOnPreferenceClickListener {
@@ -248,7 +211,6 @@ class RSettingsFragment : AbsSettingsFragment() {
         super.onViewCreated(view, savedInstanceState)
         setupBatteryPreference()
         setupServiceLogPreference()
-        setupFixArtistNames()
         findPreference<Preference>("clear_vocal_stems")?.let { pref ->
             val ctx = requireContext()
             fun refresh() {
