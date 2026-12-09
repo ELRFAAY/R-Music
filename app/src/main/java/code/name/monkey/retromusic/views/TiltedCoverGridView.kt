@@ -11,6 +11,7 @@
  */
 package code.name.monkey.retromusic.views
 
+import code.name.monkey.retromusic.util.PreferenceUtil
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Bitmap
@@ -451,8 +452,9 @@ class TiltedCoverGridView @JvmOverloads constructor(
 
     private fun gridFor(w: Float, h: Float): Grid {
         // Card width = 0.34 of the short side, so the wall looks the same in portrait and landscape.
-        val tile = min(w, h) * 0.34f
-        val tileH = tile * 1.5f
+        val tall = PreferenceUtil.homeCoversShape == "tall"
+        val tile = min(w, h) * (if (tall) 0.34f else 0.36f)
+        val tileH = if (tall) tile * 1.5f else tile
         val gap = 8f * density
         val stepX = tile + gap
         val stepY = tileH + gap

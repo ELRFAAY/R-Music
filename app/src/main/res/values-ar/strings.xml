@@ -798,4 +798,7 @@
     <string name="bookmarks_name_hint">الاسم (اختياري)</string>
     <string name="bookmarks_empty">مفيش علامات على الأغنية دي لسه. ضيف واحدة بالزرار.</string>
     <string name="bookmarks_deleted">العلامة اتمسحت (اضغط مطوّلاً على علامة لمسحها)</string>
+    <string name="pref_title_home_covers_shape">شكل الغلاف على الجدار</string>
+    <string name="home_covers_shape_cover">شكل الغلاف نفسه (مربع)</string>
+    <string name="home_covers_shape_tall">كروت طويلة (2:3)</string>
 </resources>

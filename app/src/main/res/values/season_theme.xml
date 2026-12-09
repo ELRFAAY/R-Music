@@ -58,4 +58,15 @@
         <item>drawn</item>
         <item>none</item>
     </string-array>
+    <string name="pref_title_home_covers_shape">Cover shape on the wall</string>
+    <string name="home_covers_shape_cover">The cover\'s own shape (square)</string>
+    <string name="home_covers_shape_tall">Tall cards (2:3)</string>
+    <string-array name="pref_home_covers_shape_titles">
+        <item>@string/home_covers_shape_cover</item>
+        <item>@string/home_covers_shape_tall</item>
+    </string-array>
+    <string-array name="pref_home_covers_shape_values" translatable="false">
+        <item>cover</item>
+        <item>tall</item>
+    </string-array>
 </resources>

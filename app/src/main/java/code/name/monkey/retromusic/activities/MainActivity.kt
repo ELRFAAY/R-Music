@@ -97,13 +97,23 @@ class MainActivity : AbsCastActivity() {
                 marker.delete()
                 return@launch
             }
-            val count = groups.values.sumOf { it.size }
+            // Show what would be merged and let the user untick wrong groups: a restored list can hold
+            // old names that should not be merged. Big groups start unticked.
+            val entries = groups.entries.sortedByDescending { it.value.size }
+            val labels = entries.map { (main, songs) ->
+                val names = songs.map { it.artistName.trim() }.distinct()
+                val shown = names.take(3).joinToString("، ") + if (names.size > 3) " +${names.size - 3}" else ""
+                "$main  ←  $shown  (${songs.size})"
+            }.toTypedArray()
+            val checked = BooleanArray(entries.size) { entries[it].value.size <= 30 }
             com.google.android.material.dialog.MaterialAlertDialogBuilder(this@MainActivity)
                 .setTitle(R.string.merge_artist_restore_title)
-                .setMessage(getString(R.string.merge_artist_restore_message, count, groups.size))
+                .setMultiChoiceItems(labels, checked) { _, i, on -> checked[i] = on }
                 .setNegativeButton(R.string.merge_artist_restore_later) { _, _ -> marker.delete() }
                 .setPositiveButton(R.string.merge_artist_action) { _, _ ->
-                    artistMerger.mergeGroups(groups) { marker.delete() }
+                    val chosen = entries.filterIndexed { i, _ -> checked[i] }.associate { it.key to it.value }
+                    if (chosen.isEmpty()) marker.delete()
+                    else artistMerger.mergeGroups(chosen) { marker.delete() }
                 }
                 .show()
         }

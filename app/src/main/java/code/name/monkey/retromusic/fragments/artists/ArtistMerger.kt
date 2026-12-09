@@ -103,9 +103,10 @@ class ArtistMerger private constructor(
         this.remember = remember
         onDone = done
         recorded = clean.mapValues { (name, songs) ->
-            songs.flatMap { listOfNotNull(it.artistName, it.albumArtist) }
-                .map { it.trim() }
-                .filter { it.isNotEmpty() && !it.equals(name, ignoreCase = true) }
+            // Only the song artists are remembered, never the album artist: it is often a shared label
+            // ("Various Artists") and after a restore it would drag unrelated songs into the merge.
+            songs.map { it.artistName.trim() }
+                .filter { it.isNotEmpty() && !it.equals(name, ignoreCase = true) && !isGeneric(it) }
                 .distinct()
         }
         scopeProvider().launch {
@@ -208,15 +209,29 @@ class ArtistMerger private constructor(
             val songs = koin.get<Repository>().allSongs()
             if (songs.isEmpty()) return@withContext null
             val rows = ArtistGroups(koin.get<RetroDatabase>().artistAliasDao()).allRows()
-            val mainOf = rows.associate { ArtistGroups.key(it.aliasName) to it.mainName }
+            // Generic names ("Various Artists", "Unknown") are never merged: they hold unrelated songs.
+            val mainOf = rows.filter { !isGeneric(it.aliasName) }
+                .associate { ArtistGroups.key(it.aliasName) to it.mainName }
             val groups = HashMap<String, MutableList<Song>>()
             for (song in songs) {
-                val main = mainOf[ArtistGroups.key(song.artistName)]
-                    ?: song.albumArtist?.let { mainOf[ArtistGroups.key(it)] }
-                    ?: continue
+                // Only the song's own artist counts (not the album artist), and a song that already
+                // has the main name is left alone.
+                val main = mainOf[ArtistGroups.key(song.artistName)] ?: continue
+                if (ArtistGroups.key(main) == ArtistGroups.key(song.artistName)) continue
                 groups.getOrPut(main) { mutableListOf() }.add(song)
             }
             groups
+        }
+
+        private val genericNames = setOf(
+            "various artists", "various", "va", "unknown", "unknown artist", "<unknown>", "[unknown]",
+            "artist", "none", "n/a", "مختلفون", "فنانون مختلفون", "غير معروف", "مجهول"
+        )
+
+        /** Shared labels that stand for many unrelated artists. */
+        fun isGeneric(name: String): Boolean {
+            val k = ArtistGroups.key(name)
+            return k.isEmpty() || k in genericNames
         }
     }
 }

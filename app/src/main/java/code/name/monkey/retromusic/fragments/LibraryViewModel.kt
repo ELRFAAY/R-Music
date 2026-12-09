@@ -194,8 +194,19 @@ class LibraryViewModel(
                 .shuffled()
                 .also { if (need > 0 && it.isNotEmpty()) sessionMix = it.map { s -> s.id } }
             var picked = shown + mixed
-            if (picked.isEmpty()) {
-                picked = repository.allSongs().distinctBy { it.albumId }.shuffled().take(count)
+            if (picked.size < count) {
+                // The history / most played list can be shorter than the chosen count (and the filters
+                // cut it more): fill the rest from the whole library, one cover per album.
+                val usedAlbums = picked.map { it.albumId }.toMutableSet() + pinnedAlbums
+                val fill = repository.allSongs()
+                    .filter {
+                        it.id !in hidden && it.id !in stillRemoved && it.id !in fromExcluded &&
+                            it.albumId !in usedAlbums
+                    }
+                    .distinctBy { it.albumId }
+                    .shuffled()
+                    .take(count - picked.size)
+                picked = picked + fill
             }
             homeStacks.postValue(stacks)
             homeCovers.postValue(picked)

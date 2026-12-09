@@ -827,6 +827,10 @@ object PreferenceUtil {
     val homeCoversDarkness: Int
         get() = sharedPreferences.getStringOrDefault(HOME_COVERS_DARKNESS, "50").toIntOrNull() ?: 50
 
+    /** "cover": cards keep the cover's own square shape, "tall": 2:3 cards like the reference video. */
+    val homeCoversShape: String
+        get() = sharedPreferences.getString("home_covers_shape", "cover") ?: "cover"
+
     val homeCoversCount: Int
         get() = (sharedPreferences.getStringOrDefault(HOME_COVERS_COUNT, "24").toIntOrNull()
             ?: 24).coerceIn(4, 48)
