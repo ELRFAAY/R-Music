@@ -34,7 +34,9 @@ object VocalSeparator {
         get() = if (quality == "high") "Kim_Vocal_2.onnx" else "UVR_MDXNET_9482.onnx"
     private val modelUrl: String get() = MODEL_BASE + modelName
     private val modelMinBytes: Long get() = if (quality == "high") 60_000_000L else 25_000_000L
-    private const val MAX_MINUTES = 15
+    private const val MAX_MINUTES = 10
+    /** The song, the model and its buffers need roughly this much free RAM; below it we play the original. */
+    private const val MIN_FREE_RAM = 900L * 1024 * 1024
     private const val MAX_UNATTENDED_SONGS = 3
     private var unattendedSongs = 0
 
@@ -150,6 +152,15 @@ object VocalSeparator {
             }
         } else {
             unattendedSongs = 0
+        }
+        val am = c.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+        if (am != null) {
+            val mi = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+            if (mi.lowMemory || mi.availMem < MIN_FREE_RAM) {
+                Log.w(TAG, "low memory (${mi.availMem / 1048576} MB free): not separating")
+                _status.value = Status.Error("memory")
+                return
+            }
         }
         job?.cancel()
         job = scope.launch {
