@@ -793,4 +793,9 @@
     <string name="playlist_toggle_on_wall">إخفاء / إظهار في الرئيسية</string>
     <string name="playlist_hidden_from_wall">القائمة مخفية من قائمة العرض</string>
     <string name="playlist_shown_on_wall">القائمة رجعت تظهر في قائمة العرض</string>
+    <string name="bookmarks_title">علامات على التايم لاين</string>
+    <string name="bookmarks_add_here">علّم المكان ده</string>
+    <string name="bookmarks_name_hint">الاسم (اختياري)</string>
+    <string name="bookmarks_empty">مفيش علامات على الأغنية دي لسه. ضيف واحدة بالزرار.</string>
+    <string name="bookmarks_deleted">العلامة اتمسحت (اضغط مطوّلاً على علامة لمسحها)</string>
 </resources>

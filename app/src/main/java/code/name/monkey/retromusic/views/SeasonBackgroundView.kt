@@ -91,6 +91,22 @@ class SeasonBackgroundView @JvmOverloads constructor(
         }
     }
 
+    /** Screen off (pocket): the background video must not keep decoding into a dark display. */
+    override fun onScreenStateChanged(screenState: Int) {
+        super.onScreenStateChanged(screenState)
+        val mp = player ?: return
+        if (!prepared) return
+        try {
+            if (screenState == SCREEN_STATE_OFF) {
+                if (mp.isPlaying) mp.pause()
+            } else if (wantPlaying && !mp.isPlaying) {
+                mp.start()
+            }
+        } catch (e: IllegalStateException) {
+            fail()
+        }
+    }
+
     /** Stops everything and frees the decoder. Call when the player view is destroyed. */
     fun release() {
         clearMedia()

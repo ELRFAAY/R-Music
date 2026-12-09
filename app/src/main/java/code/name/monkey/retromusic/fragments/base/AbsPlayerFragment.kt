@@ -98,11 +98,61 @@ abstract class AbsPlayerFragment(@LayoutRes layout: Int) : AbsMusicServiceFragme
 
     private var playerAlbumCoverFragment: PlayerAlbumCoverFragment? = null
 
+    /** Marks on the song's timeline: add one at the current position, tap one to jump there, long-press to delete. */
+    private fun showBookmarks(song: code.name.monkey.retromusic.model.Song) {
+        val ctx = requireContext()
+        val marks = code.name.monkey.retromusic.util.BookmarkStore.list(ctx, song.id)
+        val labels = marks.map {
+            val t = code.name.monkey.retromusic.util.BookmarkStore.format(it.positionMs)
+            if (it.name.isBlank()) t else "$t  -  ${it.name}"
+        }.toTypedArray()
+        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
+            .setTitle(getString(R.string.bookmarks_title))
+            .setPositiveButton(R.string.bookmarks_add_here) { _, _ ->
+                val pos = MusicPlayerRemote.songProgressMillis
+                val input = android.widget.EditText(ctx).apply {
+                    hint = getString(R.string.bookmarks_name_hint)
+                    setSingleLine()
+                }
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
+                    .setTitle(getString(R.string.bookmarks_add_here) + "  " +
+                        code.name.monkey.retromusic.util.BookmarkStore.format(pos))
+                    .setView(input)
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        code.name.monkey.retromusic.util.BookmarkStore.add(
+                            ctx, song.id, pos, input.text.toString().trim()
+                        )
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+        if (marks.isEmpty()) {
+            dialog.setMessage(getString(R.string.bookmarks_empty))
+            dialog.show()
+            return
+        }
+        lateinit var shown: androidx.appcompat.app.AlertDialog
+        dialog.setItems(labels) { _, which -> MusicPlayerRemote.seekTo(marks[which].positionMs) }
+        shown = dialog.show()
+        shown.listView.setOnItemLongClickListener { _, _, which, _ ->
+            code.name.monkey.retromusic.util.BookmarkStore.remove(ctx, song.id, marks[which])
+            shown.dismiss()
+            android.widget.Toast.makeText(ctx, R.string.bookmarks_deleted, android.widget.Toast.LENGTH_SHORT).show()
+            true
+        }
+    }
+
     override fun onMenuItemClick(
         item: MenuItem,
     ): Boolean {
         val song = MusicPlayerRemote.currentSong
         when (item.itemId) {
+            R.id.action_bookmarks -> {
+                showBookmarks(song)
+                return true
+            }
+
             R.id.action_playback_speed -> {
                 PlaybackSpeedDialog.newInstance().show(childFragmentManager, "PLAYBACK_SETTINGS")
                 return true

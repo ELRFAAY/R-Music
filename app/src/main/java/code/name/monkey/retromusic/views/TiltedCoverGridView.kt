@@ -741,8 +741,17 @@ class TiltedCoverGridView @JvmOverloads constructor(
     }
 
     private fun shouldAnimate(list: List<Bitmap>): Boolean {
-        if (frozen || isExpanded || speedDpPerSec <= 0f || list.isEmpty() || !isShown) return false
+        if (frozen || screenOff || isExpanded || speedDpPerSec <= 0f || list.isEmpty() || !isShown) return false
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled()
+    }
+
+    /** With the screen off nothing may keep drawing (a pocketed phone must not run a render loop all night). */
+    private var screenOff = false
+
+    override fun onScreenStateChanged(screenState: Int) {
+        super.onScreenStateChanged(screenState)
+        screenOff = screenState == View.SCREEN_STATE_OFF
+        if (!screenOff) resumeFrames()
     }
 
     override fun onVisibilityChanged(changedView: View, visibility: Int) {

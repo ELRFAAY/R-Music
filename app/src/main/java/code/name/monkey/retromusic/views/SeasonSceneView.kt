@@ -76,6 +76,18 @@ internal class SeasonSceneView(context: Context, season: Season, treeState: Int?
         treeScene?.draw(canvas, t, dt)
     }
 
+    override fun onScreenStateChanged(screenState: Int) {
+        super.onScreenStateChanged(screenState)
+        // screen off: stop the 30 fps loop at once; it restarts when the screen is on again
+        if (screenState == View.SCREEN_STATE_OFF) {
+            removeCallbacks(ticker)
+        } else if (running) {
+            removeCallbacks(ticker)
+            lastNanos = 0L
+            postDelayed(ticker, FRAME_MS)
+        }
+    }
+
     override fun onDetachedFromWindow() {
         removeCallbacks(ticker)
         treeScene?.release()

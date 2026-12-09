@@ -1170,7 +1170,7 @@ class MusicService : MediaBrowserServiceCompat(),
                 request.transform(BlurTransformation.Builder(this@MusicService).build())
             }
             request.into(object :
-                CustomTarget<Bitmap?>(Target.SIZE_ORIGINAL, Target.SIZE_ORIGINAL) {
+                CustomTarget<Bitmap?>(1024, 1024) {
                 override fun onLoadFailed(errorDrawable: Drawable?) {
                     super.onLoadFailed(errorDrawable)
                     metaData.putBitmap(
@@ -1283,7 +1283,7 @@ class MusicService : MediaBrowserServiceCompat(),
             if (!isPlaying) {
                 // Paused: the notification is the only way back to the player, keep it alive too.
                 if (isForeground) {
-                    restoreNotificationIfMissing()
+                    if (++notificationTick % 6 == 0) restoreNotificationIfMissing()
                     uiThreadHandler?.postDelayed(this, 10000)
                 }
                 return
@@ -1291,14 +1291,15 @@ class MusicService : MediaBrowserServiceCompat(),
             val pm = getSystemService(POWER_SERVICE) as? android.os.PowerManager
             if (pm?.isInteractive == false) {
                 // Screen off: nothing to redraw, but the notification must still survive.
-                restoreNotificationIfMissing()
-                uiThreadHandler?.postDelayed(this, 5000)
+                // (activeNotifications copies EVERY app's notifications over Binder: not every 5 s all night)
+                if (++notificationTick % 6 == 0) restoreNotificationIfMissing()
+                uiThreadHandler?.postDelayed(this, 10000)
                 return
             }
             val changed = playingNotification?.updateProgress(songProgressMillis, songDurationMillis) == true
             if (changed) startForegroundOrNotify()
             // every ~5 s: if the system dropped the playing notification while music plays, post it again
-            if (++notificationTick % 5 == 0) restoreNotificationIfMissing()
+            if (++notificationTick % 30 == 0) restoreNotificationIfMissing()
             uiThreadHandler?.postDelayed(this, 1000)
         }
     }

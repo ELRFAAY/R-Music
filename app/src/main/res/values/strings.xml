@@ -793,4 +793,9 @@
     <string name="playlist_toggle_on_wall">Hide / show on home</string>
     <string name="playlist_hidden_from_wall">Playlist hidden from the home display</string>
     <string name="playlist_shown_on_wall">Playlist shown on the home display again</string>
+    <string name="bookmarks_title">Marks on the timeline</string>
+    <string name="bookmarks_add_here">Mark this position</string>
+    <string name="bookmarks_name_hint">Name (optional)</string>
+    <string name="bookmarks_empty">No marks on this song yet. Add one with the button.</string>
+    <string name="bookmarks_deleted">Mark deleted (long-press a mark to delete)</string>
 </resources>
