@@ -97,7 +97,7 @@ class MainActivity : AbsCastActivity() {
             // Step 1 (automatic): original names back from the restored listening history.
             val originals = merger.findOriginalNames()
             if (repairDue && merger.findPendingGroups() != null) {
-                androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).edit().putBoolean(repairKey, true).apply()
+                androidx.preference.PreferenceManager.getDefaultSharedPreferences(this@MainActivity).edit().putBoolean(repairKey, true).apply()
             }
             if (originals.isNotEmpty()) {
                 artistMerger.restoreNames(originals) { applyPendingMerges(marker) }
