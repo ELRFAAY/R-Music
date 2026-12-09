@@ -96,6 +96,17 @@ class ArtistMerger private constructor(
     /** [groups]: new artist name -> the songs that get it. One permission request for all. */
     fun mergeGroups(groups: Map<String, List<Song>>, done: () -> Unit) = runMerge(groups, true, done)
 
+    /** Writes the ORIGINAL names back (see [findOriginalNames]); not remembered, and forgets the alias rows. */
+    fun restoreNames(groups: Map<String, List<Song>>, done: () -> Unit) = runMerge(groups, false) {
+        scopeProvider().launch(Dispatchers.IO) {
+            runCatching {
+                val g = ArtistGroups(GlobalContext.get().get<RetroDatabase>().artistAliasDao())
+                groups.keys.forEach { g.unmerge(it) }
+            }
+            withContext(Dispatchers.Main) { done() }
+        }
+    }
+
     private fun runMerge(groups: Map<String, List<Song>>, remember: Boolean, done: () -> Unit) {
         val context = contextProvider() ?: return
         val clean = groups.filter { it.key.isNotBlank() && it.value.isNotEmpty() }
@@ -219,6 +230,29 @@ class ArtistMerger private constructor(
                 val main = mainOf[ArtistGroups.key(song.artistName)] ?: continue
                 if (ArtistGroups.key(main) == ArtistGroups.key(song.artistName)) continue
                 groups.getOrPut(main) { mutableListOf() }.add(song)
+            }
+            groups
+        }
+
+        /**
+         * Songs whose current artist differs from the artist recorded the FIRST time they were played
+         * (listening history): original name -> songs. Only songs that were ever played can be found.
+         */
+        suspend fun findOriginalNames(): Map<String, List<Song>> = withContext(Dispatchers.IO) {
+            val koin = GlobalContext.get()
+            val songs = koin.get<Repository>().allSongs()
+            val rows = koin.get<RetroDatabase>().listeningEventDao().firstArtists()
+            val byId = rows.associateBy { it.songId }
+            val byTitle = rows.associateBy { ArtistGroups.key(it.title) + "|" + ArtistGroups.key(it.album) }
+            val groups = LinkedHashMap<String, MutableList<Song>>()
+            for (song in songs) {
+                val row = byId[song.id]
+                    ?: byTitle[ArtistGroups.key(song.title) + "|" + ArtistGroups.key(song.albumName)]
+                    ?: continue
+                val orig = row.artist.trim()
+                if (isGeneric(orig)) continue
+                if (ArtistGroups.key(orig) == ArtistGroups.key(song.artistName)) continue
+                groups.getOrPut(orig) { mutableListOf() }.add(song)
             }
             groups
         }

@@ -801,4 +801,10 @@
     <string name="pref_title_home_covers_shape">شكل الغلاف على الجدار</string>
     <string name="home_covers_shape_cover">شكل الغلاف نفسه (مربع)</string>
     <string name="home_covers_shape_tall">كروت طويلة (2:3)</string>
+    <string name="r_fix_artists_category">إصلاح الفنانين</string>
+    <string name="r_fix_artists_title">استرجاع أسماء الفنانين الأصلية</string>
+    <string name="r_fix_artists_summary">بيدوّر على الأغاني اللي اسم الفنان بتاعها اتغيّر بسبب دمج، ويرجّع الاسم الأصلي (بيعتمد على سجل الاستماع)</string>
+    <string name="r_fix_artists_none">مفيش أسماء فنانين متغيّرة. الأغاني اللي اتشغّلت مرة على الأقل بس هي اللي بتتفحص.</string>
+    <string name="r_fix_artists_apply">استرجاع</string>
+    <string name="r_fix_artists_done">الأسماء الأصلية رجعت</string>
 </resources>

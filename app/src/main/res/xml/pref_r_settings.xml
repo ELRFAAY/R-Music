@@ -270,4 +270,14 @@
             android:title="@string/r_service_log_title"
             app:icon="@drawable/ic_notification" />
     </code.name.monkey.appthemehelper.common.prefs.supportv7.ATEPreferenceCategory>
+    <code.name.monkey.appthemehelper.common.prefs.supportv7.ATEPreferenceCategory
+        android:layout="@layout/preference_category_title"
+        android:title="@string/r_fix_artists_category">
+        <androidx.preference.Preference
+            android:key="fix_artist_names"
+            android:layout="@layout/list_item_view"
+            android:summary="@string/r_fix_artists_summary"
+            android:title="@string/r_fix_artists_title"
+            app:icon="@drawable/ic_artist" />
+    </code.name.monkey.appthemehelper.common.prefs.supportv7.ATEPreferenceCategory>
 </androidx.preference.PreferenceScreen>

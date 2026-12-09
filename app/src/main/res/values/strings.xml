@@ -798,4 +798,10 @@
     <string name="bookmarks_name_hint">Name (optional)</string>
     <string name="bookmarks_empty">No marks on this song yet. Add one with the button.</string>
     <string name="bookmarks_deleted">Mark deleted (long-press a mark to delete)</string>
+    <string name="r_fix_artists_category">Repair artists</string>
+    <string name="r_fix_artists_title">Restore original artist names</string>
+    <string name="r_fix_artists_summary">Finds songs whose artist was changed by a merge and writes the original name back (uses listening history)</string>
+    <string name="r_fix_artists_none">No changed artist names found. Only songs that were played at least once can be checked.</string>
+    <string name="r_fix_artists_apply">Restore</string>
+    <string name="r_fix_artists_done">Original names restored</string>
 </resources>

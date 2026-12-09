@@ -11,6 +11,13 @@ interface ListeningEventDao {
     @Insert
     suspend fun insert(event: ListeningEventEntity)
 
+    /** Each song's FIRST recorded artist name (SQLite returns the row of MIN), used to repair merged names. */
+    @Query(
+        "SELECT song_id AS songId, title AS title, album_name AS album, artist_name AS artist, MIN(played_at) AS firstAt " +
+                "FROM ListeningEventEntity GROUP BY song_id"
+    )
+    suspend fun firstArtists(): List<FirstArtistRow>
+
     @Insert
     suspend fun insertAll(events: List<ListeningEventEntity>)
 
@@ -87,3 +94,11 @@ interface ListeningEventDao {
 
 /** Total listened milliseconds of one song id. */
 data class SongMs(val songId: Long, val ms: Long)
+
+data class FirstArtistRow(
+    val songId: Long,
+    val title: String,
+    val album: String,
+    val artist: String,
+    val firstAt: Long
+)
