@@ -248,9 +248,24 @@ abstract class AbsArtistDetailsFragment : AbsMainActivityFragment(R.layout.fragm
             showAll.text = getString(R.string.show_all_songs, allSongs.size)
             showAll.isVisible = true
             showAll.setOnClickListener {
-                allSongsShown = true
-                showAll.isVisible = false
-                songAdapter.swapDataSet(allSongs)
+                // A separate scrolling list (recycles rows). Putting hundreds of rows inside the
+                // page itself froze the app (ANR).
+                val ctx = requireContext()
+                val list = androidx.recyclerview.widget.RecyclerView(ctx).apply {
+                    layoutManager = LinearLayoutManager(ctx)
+                    adapter = SimpleSongAdapter(
+                        requireActivity(), ArrayList(allSongs), R.layout.item_list, showAlbumAsSubtitle = true
+                    )
+                }
+                val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
+                sheet.setContentView(
+                    list,
+                    android.view.ViewGroup.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        (ctx.resources.displayMetrics.heightPixels * 0.85f).toInt()
+                    )
+                )
+                sheet.show()
             }
         } else {
             showAll.isVisible = false

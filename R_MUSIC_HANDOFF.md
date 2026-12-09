@@ -684,3 +684,4 @@ Owner's decision: the Canvas scenes of Session 26 (`SeasonScene.kt`: cabin, suns
 ## Session 48 – repair artists button
 - Also once per install (pref artist_names_repair_v1) without restore. Wall option home_covers_motion ("down" = old all-down look).
 - AUTOMATIC (no button): after a restore, BackupHelper writes pending marker; MainActivity.checkPendingArtistMerge first runs `ArtistMerger.findOriginalNames()` (first-played artist from listening history vs current tag) + `restoreNames()` (system write prompt), else then applyPendingMerges() merges the backup's remembered groups automatically (no dialog). Only played songs are covered. Untested on a phone.
+- Artist page "Show all N songs" now opens a BottomSheetDialog with its own RecyclerView (inline expansion of 100+ rows froze/ANR'd). Untested on a phone.
