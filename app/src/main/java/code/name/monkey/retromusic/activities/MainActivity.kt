@@ -94,6 +94,23 @@ class MainActivity : AbsCastActivity() {
         if (!marker.exists() && !repairDue) return
         val merger = code.name.monkey.retromusic.fragments.artists.ArtistMerger
         lifecycleScope.launch {
+            // Best source: the artist snapshot saved inside the backup (exact state at backup time).
+            if (code.name.monkey.retromusic.fragments.artists.ArtistMerger.snapshotFile(this@MainActivity).exists()) {
+                val diffs = merger.findSnapshotDiffs(this@MainActivity)
+                    ?: return@launch // no songs yet (permission): retry next start
+                val finish = {
+                    merger.snapshotFile(this@MainActivity).delete()
+                    marker.delete()
+                }
+                if (diffs.isEmpty()) finish()
+                else artistMerger.restoreNames(diffs, forgetAliases = false) {
+                    finish()
+                    android.widget.Toast.makeText(
+                        this@MainActivity, R.string.r_fix_artists_done, android.widget.Toast.LENGTH_LONG
+                    ).show()
+                }
+                return@launch
+            }
             // Step 1 (automatic): original names back from the restored listening history.
             val originals = merger.findOriginalNames()
             if (repairDue && merger.findPendingGroups() != null) {

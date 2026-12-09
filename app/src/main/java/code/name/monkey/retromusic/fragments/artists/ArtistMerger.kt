@@ -97,9 +97,11 @@ class ArtistMerger private constructor(
     fun mergeGroups(groups: Map<String, List<Song>>, done: () -> Unit) = runMerge(groups, true, done)
 
     /** Writes the ORIGINAL names back (see [findOriginalNames]); not remembered, and forgets the alias rows. */
-    fun restoreNames(groups: Map<String, List<Song>>, done: () -> Unit) = runMerge(groups, false) {
+    fun restoreNames(
+        groups: Map<String, List<Song>>, forgetAliases: Boolean = true, done: () -> Unit
+    ) = runMerge(groups, false) {
         scopeProvider().launch(Dispatchers.IO) {
-            runCatching {
+            if (forgetAliases) runCatching {
                 val g = ArtistGroups(GlobalContext.get().get<RetroDatabase>().artistAliasDao())
                 groups.keys.forEach { g.unmerge(it) }
             }
@@ -253,6 +255,36 @@ class ArtistMerger private constructor(
                 if (isGeneric(orig)) continue
                 if (ArtistGroups.key(orig) == ArtistGroups.key(song.artistName)) continue
                 groups.getOrPut(orig) { mutableListOf() }.add(song)
+            }
+            groups
+        }
+
+        fun snapshotFile(context: Context) = File(context.filesDir, "artist_tags_snapshot.json")
+
+        /**
+         * Backup snapshot (artist per song at backup time) vs the library now: artist name -> songs
+         * that must get it. Null = no snapshot; empty map with a snapshot = nothing differs; the
+         * library being empty is reported as null-safe by [libraryEmpty].
+         */
+        suspend fun findSnapshotDiffs(context: Context): Map<String, List<Song>>? = withContext(Dispatchers.IO) {
+            val f = snapshotFile(context)
+            if (!f.exists()) return@withContext null
+            val songs = GlobalContext.get().get<Repository>().allSongs()
+            if (songs.isEmpty()) return@withContext null
+            val arr = org.json.JSONObject(f.readText()).optJSONArray("songs")
+                ?: return@withContext emptyMap()
+            fun k(t: String, al: String, d: Long) =
+                ArtistGroups.key(t) + "|" + ArtistGroups.key(al) + "|" + d / 1000
+            val want = HashMap<String, String>()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                want[k(o.optString("t"), o.optString("al"), o.optLong("d"))] = o.optString("a")
+            }
+            val groups = LinkedHashMap<String, MutableList<Song>>()
+            for (song in songs) {
+                val a = want[k(song.title, song.albumName, song.duration)]?.trim() ?: continue
+                if (a.isEmpty() || ArtistGroups.key(a) == ArtistGroups.key(song.artistName)) continue
+                groups.getOrPut(a) { mutableListOf() }.add(song)
             }
             groups
         }

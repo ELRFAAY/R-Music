@@ -78,7 +78,10 @@ object BackupHelper : KoinComponent {
         }
         if (BackupContent.LISTENING_DATA in contents) zipItems.addAll(getListeningDataZipItems(context))
         if (BackupContent.LYRICS in contents) zipItems.addAll(getLyricsZipItems(context))
-        if (BackupContent.ARTIST_GROUPS in contents) zipItems.addAll(getArtistGroupsZipItems(context))
+        if (BackupContent.ARTIST_GROUPS in contents) {
+            zipItems.addAll(getArtistGroupsZipItems(context))
+            zipItems.addAll(getArtistTagsZipItems(context))
+        }
         if (BackupContent.USER_DATA in contents) zipItems.addAll(getUserDataZipItems(context))
         val done = zipAll(zipItems, tempFile) && deliver(context, tempFile, name)
         if (!silent) {
@@ -206,6 +209,39 @@ object BackupHelper : KoinComponent {
                 listOf(ZipItem(file.absolutePath, ARTIST_GROUPS_PATH.child(ARTIST_GROUPS_FILE)))
             }.getOrDefault(emptyList())
         }
+
+    /**
+     * Snapshot of every song's artist tag at backup time (title, album, duration, artist). After a
+     * restore the app writes back any artist name that differs, so merges and un-merges come back
+     * EXACTLY as they were, without guessing.
+     */
+    private suspend fun getArtistTagsZipItems(context: Context): List<ZipItem> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val songs = org.koin.core.context.GlobalContext.get()
+                    .get<code.name.monkey.retromusic.repository.Repository>().allSongs()
+                if (songs.isEmpty()) return@runCatching emptyList<ZipItem>()
+                val folder = File(context.filesDir, ARTIST_GROUPS_PATH)
+                if (!folder.exists()) folder.mkdirs()
+                val arr = JSONArray()
+                songs.forEach {
+                    arr.put(
+                        JSONObject().put("t", it.title).put("al", it.albumName)
+                            .put("d", it.duration).put("a", it.artistName)
+                    )
+                }
+                val file = File(folder, ARTIST_TAGS_FILE)
+                file.writeText(JSONObject().put("version", 1).put("songs", arr).toString(), Charsets.UTF_8)
+                listOf(ZipItem(file.absolutePath, ARTIST_GROUPS_PATH.child(ARTIST_TAGS_FILE)))
+            }.getOrDefault(emptyList())
+        }
+
+    private fun restoreArtistTags(context: Context, zipIn: ZipInputStream) {
+        File(context.filesDir, "artist_tags_snapshot.json").writeBytes(zipIn.readBytes())
+        runCatching {
+            code.name.monkey.retromusic.fragments.artists.ArtistMerger.pendingMarker(context).writeText("1")
+        }
+    }
 
     private fun restoreArtistGroups(context: Context, zipIn: ZipInputStream) {
         val root = JSONObject(zipIn.readBytes().toString(Charsets.UTF_8))
@@ -596,7 +632,8 @@ object BackupHelper : KoinComponent {
                     } else if (entry.isLyricsEntry() && contents.contains(LYRICS)) {
                         restoreLyrics(context, it, entry)
                     } else if (entry.isArtistGroupsEntry() && contents.contains(ARTIST_GROUPS)) {
-                        restoreArtistGroups(context, it)
+                        if (entry.name.endsWith(ARTIST_TAGS_FILE)) restoreArtistTags(context, it)
+                        else restoreArtistGroups(context, it)
                     } else if (entry.isCustomArtistEntry() && contents.contains(CUSTOM_ARTIST_IMAGES)) {
                         if (entry.isCustomArtistPrefEntry()) {
                             restoreCustomArtistPrefs(context, it, entry)
@@ -735,6 +772,7 @@ object BackupHelper : KoinComponent {
     private const val LYRICS_PATH = "lyrics"
     private const val ARTIST_GROUPS_PATH = "artistgroups"
     private const val ARTIST_GROUPS_FILE = "artist_groups.json"
+    private const val ARTIST_TAGS_FILE = "artist_tags.json"
     private const val LISTENING_FILE = "listening.json"
     private const val CUSTOM_ARTISTS_PATH = "artistImages"
     private const val THEME_PREFS_KEY_DEFAULT = "[[kabouzeid_app-theme-helper]]"
