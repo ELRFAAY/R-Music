@@ -89,47 +89,30 @@ class MainActivity : AbsCastActivity() {
     private fun checkPendingArtistMerge() {
         val marker = code.name.monkey.retromusic.fragments.artists.ArtistMerger.pendingMarker(this)
         if (!marker.exists()) return
+        val merger = code.name.monkey.retromusic.fragments.artists.ArtistMerger
         lifecycleScope.launch {
-            // First, automatically: songs whose artist differs from the one in the restored listening
-            // history get their original name back (one system permission prompt, no list).
-            val originals =
-                code.name.monkey.retromusic.fragments.artists.ArtistMerger.findOriginalNames()
+            // Step 1 (automatic): original names back from the restored listening history.
+            val originals = merger.findOriginalNames()
             if (originals.isNotEmpty()) {
-                artistMerger.restoreNames(originals) {
-                    // The pending merges are stale now; the marker is done.
-                    marker.delete()
-                    android.widget.Toast.makeText(
-                        this@MainActivity, R.string.r_fix_artists_done, android.widget.Toast.LENGTH_LONG
-                    ).show()
-                }
-                return@launch
+                artistMerger.restoreNames(originals) { applyPendingMerges(marker) }
+            } else {
+                applyPendingMerges(marker)
             }
-            val groups =
-                code.name.monkey.retromusic.fragments.artists.ArtistMerger.findPendingGroups()
-                    ?: return@launch // no songs yet (permission); try again at the next start
+        }
+    }
+
+    /** Step 2 (automatic, no questions): the merges remembered in the backup are written again. */
+    private fun applyPendingMerges(marker: java.io.File) {
+        lifecycleScope.launch {
+            val groups = code.name.monkey.retromusic.fragments.artists.ArtistMerger.findPendingGroups()
+                ?: return@launch // no songs yet (permission); try again at the next start
             if (groups.isEmpty()) {
                 marker.delete()
                 return@launch
             }
-            // Show what would be merged and let the user untick wrong groups: a restored list can hold
-            // old names that should not be merged. Big groups start unticked.
-            val entries = groups.entries.sortedByDescending { it.value.size }
-            val labels = entries.map { (main, songs) ->
-                val names = songs.map { it.artistName.trim() }.distinct()
-                val shown = names.take(3).joinToString("، ") + if (names.size > 3) " +${names.size - 3}" else ""
-                "$main  ←  $shown  (${songs.size})"
-            }.toTypedArray()
-            val checked = BooleanArray(entries.size) { entries[it].value.size <= 30 }
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this@MainActivity)
-                .setTitle(R.string.merge_artist_restore_title)
-                .setMultiChoiceItems(labels, checked) { _, i, on -> checked[i] = on }
-                .setNegativeButton(R.string.merge_artist_restore_later) { _, _ -> marker.delete() }
-                .setPositiveButton(R.string.merge_artist_action) { _, _ ->
-                    val chosen = entries.filterIndexed { i, _ -> checked[i] }.associate { it.key to it.value }
-                    if (chosen.isEmpty()) marker.delete()
-                    else artistMerger.mergeGroups(chosen) { marker.delete() }
-                }
-                .show()
+            artistMerger.mergeGroups(groups) {
+                marker.delete()
+            }
         }
     }
 
