@@ -161,9 +161,11 @@ class TiltedCoverGridView @JvmOverloads constructor(
     private val src = Rect()
     private val dst = RectF()
 
-    private var angleDeg = 13f
-    private var darkness = 0.5f
-    private var speedDpPerSec = 20f
+    // Start from the saved settings (not fixed defaults): the wall is drawn from the disk cache
+    // before configure() runs, which showed it at a different tilt that then jumped.
+    private var angleDeg = runCatching { PreferenceUtil.homeCoversAngle.coerceIn(0, 45).toFloat() }.getOrDefault(15f)
+    private var darkness = runCatching { PreferenceUtil.homeCoversDarkness.coerceIn(0, 90) / 100f }.getOrDefault(0.5f)
+    private var speedDpPerSec = runCatching { PreferenceUtil.homeCoversSpeed.coerceAtLeast(0).toFloat() }.getOrDefault(20f)
 
     private var offsetPx = 0f
     /** The reference video drifts at about 27 dp/s where the setting says 20: scale so the setting keeps its meaning. */
