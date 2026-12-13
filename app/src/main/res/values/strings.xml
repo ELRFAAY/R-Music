@@ -808,6 +808,6 @@
     <string name="r_library_diag_title">Library diagnostics</string>
     <string name="r_library_diag_summary">Shows how many songs the phone library holds and why some are not shown</string>
     <string name="restore_select_all">Select all</string>
-    <string name="restore_in_progress">Restoring… please wait, don't close the app</string>
+    <string name="restore_in_progress">Restoring… please wait and do not close the app</string>
     <string name="restore_done">Restore finished</string>
 </resources>
