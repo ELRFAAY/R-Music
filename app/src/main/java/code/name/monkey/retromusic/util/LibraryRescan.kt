@@ -23,6 +23,42 @@ object LibraryRescan {
         }.start()
     }
 
+    /** For the diagnostics screen: audio files found on storage vs known to the index. */
+    fun report(ctx: Context): String {
+        val sb = StringBuilder()
+        val root = Environment.getExternalStorageDirectory()
+        sb.appendLine("Storage root: ${root.absolutePath}, listable=${root.listFiles()?.size ?: "NO (cannot list)"}")
+        var total = 0
+        val known = HashSet<String>()
+        val uri = if (android.os.Build.VERSION.SDK_INT >= 29)
+            MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+        else MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        ctx.contentResolver.query(uri, arrayOf(MediaStore.Audio.Media.DATA), null, null, null)?.use { c ->
+            while (c.moveToNext()) c.getString(0)?.let { known.add(it) }
+        }
+        var missing = 0
+        val samples = ArrayList<String>()
+        fun walk(dir: File, depth: Int) {
+            if (depth > 8) return
+            val list = dir.listFiles() ?: return
+            if (list.any { it.name == ".nomedia" }) return
+            for (f in list) {
+                if (f.name.startsWith(".")) continue
+                if (f.isDirectory) {
+                    if (depth == 0 && f.name.equals("Android", true)) continue
+                    walk(f, depth + 1)
+                } else if (f.extension.lowercase() in exts) {
+                    total++
+                    if (f.absolutePath !in known) { missing++; if (samples.size < 3) samples.add(f.absolutePath) }
+                }
+            }
+        }
+        walk(root, 0)
+        sb.appendLine("Audio files found on storage: $total, not in the index: $missing")
+        samples.forEach { sb.appendLine("  e.g. $it") }
+        return sb.toString()
+    }
+
     private fun scanMissing(ctx: Context, done: (Int) -> Unit): Int {
         val known = HashSet<String>()
         val uri = if (android.os.Build.VERSION.SDK_INT >= 29)

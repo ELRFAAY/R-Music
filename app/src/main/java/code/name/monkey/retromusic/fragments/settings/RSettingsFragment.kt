@@ -199,6 +199,7 @@ class RSettingsFragment : AbsSettingsFragment() {
         sb.appendLine("is_pending=1: ${count("is_pending=1")}")
         sb.appendLine("duration<=0 or null: ${count("duration IS NULL OR duration<=0")}")
         sb.appendLine("no artist (null/empty): ${count("artist IS NULL OR artist=''")}")
+        sb.append(runCatching { code.name.monkey.retromusic.util.LibraryRescan.report(ctx) }.getOrDefault("scan report failed\n"))
         sb.appendLine("Min length filter: ${PreferenceUtil.filterLength}s, whitelist: ${PreferenceUtil.isWhiteList}")
         sb.appendLine("Blacklist: ${code.name.monkey.retromusic.providers.BlacklistStore.getInstance(ctx).paths}")
         runCatching {
