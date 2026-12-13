@@ -690,3 +690,4 @@ Owner's decision: the Canvas scenes of Session 26 (`SeasonScene.kt`: cabin, suns
 - Wall tilt jump on returning to Home: TiltedCoverGridView now starts from the saved angle/darkness/speed prefs (was fixed 13°/50%/20 until configure()), so the disk-cached first frame has the right tilt. Untested on a phone.
 - Settings (R) > library diagnostics (library_diagnostics): MediaStore counts + which rule drops songs (is_music/title/blacklist/length). Added because artists list showed only 2 artists even after a clean reinstall. Untested on a phone.
 - LibraryRescan (util): at MainActivity start, walks storage for audio files missing from MediaStore and scanFile()s them (phone had only 4 audio rows in MediaStore; other players read folders). Untested on a phone.
+- Restore dialog: 'select all' checkbox, indeterminate progress + disabled controls while restoring, toast+finish when done (if app doesn't restart). Untested on a phone.

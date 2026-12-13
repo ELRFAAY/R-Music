@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
+import code.name.monkey.retromusic.R
 import code.name.monkey.retromusic.databinding.ActivityRestoreBinding
 import code.name.monkey.retromusic.extensions.accentColor
 import code.name.monkey.retromusic.extensions.accentOutlineColor
@@ -50,7 +51,25 @@ class RestoreActivity : AppCompatActivity() {
         binding.checkArtistGroups.addAccentColor()
         binding.checkUserImages.addAccentColor()
         binding.checkUserData.addAccentColor()
+        binding.checkAll.addAccentColor()
+        val boxes = listOf(
+            binding.checkSettings, binding.checkPlaylists, binding.checkListeningData,
+            binding.checkLyrics, binding.checkArtistGroups, binding.checkUserData,
+            binding.checkUserImages, binding.checkArtistImages
+        )
+        binding.checkAll.isChecked = boxes.all { it.isChecked }
+        binding.checkAll.setOnClickListener { boxes.forEach { b -> b.isChecked = binding.checkAll.isChecked } }
+        boxes.forEach { b ->
+            b.setOnClickListener { binding.checkAll.isChecked = boxes.all { it.isChecked } }
+        }
         binding.restoreButton.setOnClickListener {
+            // Restoring is heavy: show it, and block a second tap / changes meanwhile.
+            binding.restoreProgress.visibility = android.view.View.VISIBLE
+            binding.restoreButton.isEnabled = false
+            binding.cancelButton.isEnabled = false
+            binding.checkAll.isEnabled = false
+            boxes.forEach { it.isEnabled = false }
+            setFinishOnTouchOutside(false)
             val backupContents = mutableListOf<BackupContent>()
             if (binding.checkPlaylists.isChecked) backupContents.add(PLAYLISTS)
             if (binding.checkArtistImages.isChecked) backupContents.add(CUSTOM_ARTIST_IMAGES)
@@ -65,6 +84,13 @@ class RestoreActivity : AppCompatActivity() {
                     contentResolver.openInputStream(backupUri)?.use {
                         backupViewModel.restoreBackup(this@RestoreActivity, it, backupContents)
                     }
+                }
+                // Reached only when the app did not restart (settings not restored): close.
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    android.widget.Toast.makeText(
+                        this@RestoreActivity, R.string.restore_done, android.widget.Toast.LENGTH_LONG
+                    ).show()
+                    finish()
                 }
             }
         }

@@ -813,4 +813,7 @@
     <string name="merge_recent_artists">آخر الفنانين المستخدمين</string>
     <string name="r_library_diag_title">تشخيص المكتبة</string>
     <string name="r_library_diag_summary">بيعرض عدد الأغاني في مكتبة الموبايل وليه بعضها مش ظاهر</string>
+    <string name="restore_select_all">تحديد الكل</string>
+    <string name="restore_in_progress">جاري الاستعادة… استنى ومتقفلش التطبيق</string>
+    <string name="restore_done">الاستعادة خلصت</string>
 </resources>

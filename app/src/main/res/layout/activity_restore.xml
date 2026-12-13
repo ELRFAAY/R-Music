@@ -26,6 +26,15 @@
         android:text="@string/choose_restore_title" />
 
     <com.google.android.material.checkbox.MaterialCheckBox
+        android:id="@+id/check_all"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:checked="false"
+        android:minHeight="48dp"
+        android:textStyle="bold"
+        android:text="@string/restore_select_all" />
+
+    <com.google.android.material.checkbox.MaterialCheckBox
         android:id="@+id/check_settings"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -105,5 +114,24 @@
             android:layout_height="wrap_content"
             android:layout_margin="8dp"
             android:text="@string/restore" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/restoreProgress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:indeterminate="true" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/restore_in_progress" />
     </LinearLayout>
 </LinearLayout>
