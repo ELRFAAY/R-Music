@@ -811,4 +811,6 @@
     <string name="home_covers_motion_alternate">شرايط طالعة ونازلة</string>
     <string name="home_covers_motion_down">الكل بينزل (الشكل القديم)</string>
     <string name="merge_recent_artists">آخر الفنانين المستخدمين</string>
+    <string name="r_library_diag_title">تشخيص المكتبة</string>
+    <string name="r_library_diag_summary">بيعرض عدد الأغاني في مكتبة الموبايل وليه بعضها مش ظاهر</string>
 </resources>

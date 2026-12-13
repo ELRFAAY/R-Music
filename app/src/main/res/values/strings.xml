@@ -805,4 +805,6 @@
     <string name="r_fix_artists_apply">Restore</string>
     <string name="r_fix_artists_done">Original names restored</string>
     <string name="merge_recent_artists">Recent artists</string>
+    <string name="r_library_diag_title">Library diagnostics</string>
+    <string name="r_library_diag_summary">Shows how many songs the phone library holds and why some are not shown</string>
 </resources>

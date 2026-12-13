@@ -11,7 +11,9 @@ import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import code.name.monkey.appthemehelper.common.prefs.supportv7.ATEListPreference
 import code.name.monkey.retromusic.R
 import code.name.monkey.retromusic.util.AppIconHelper
@@ -159,6 +161,62 @@ class RSettingsFragment : AbsSettingsFragment() {
         refreshBattery?.invoke() // the user may have just allowed it in the system dialog
     }
 
+    /** Why songs are missing: counts of what MediaStore holds and which rule drops the rest. */
+    private fun setupLibraryDiagnostics() {
+        findPreference<Preference>("library_diagnostics")?.setOnPreferenceClickListener {
+            val ctx = requireContext()
+            viewLifecycleOwner.lifecycleScope.launch {
+                val text = withContext(Dispatchers.IO) { libraryReport(ctx) }
+                MaterialAlertDialogBuilder(ctx)
+                    .setTitle(R.string.r_library_diag_title)
+                    .setMessage(text)
+                    .setPositiveButton(android.R.string.copy) { _, _ ->
+                        val cb = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        cb.setPrimaryClip(android.content.ClipData.newPlainText("R Music library", text))
+                    }
+                    .setNegativeButton(android.R.string.ok, null)
+                    .show()
+            }
+            true
+        }
+    }
+
+    private fun libraryReport(ctx: Context): String {
+        val uri = if (android.os.Build.VERSION.SDK_INT >= 29)
+            android.provider.MediaStore.Audio.Media.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL)
+        else android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        fun count(sel: String?): String = try {
+            ctx.contentResolver.query(uri, arrayOf("_id"), sel, null, null)?.use { it.count.toString() } ?: "null (no access)"
+        } catch (e: Exception) { "error: ${e.javaClass.simpleName}" }
+        val sb = StringBuilder()
+        sb.appendLine("Android ${android.os.Build.VERSION.SDK_INT}")
+        sb.appendLine("All audio rows: ${count(null)}")
+        sb.appendLine("is_music=1: ${count("is_music=1")}")
+        sb.appendLine("is_music=0: ${count("is_music=0")}")
+        sb.appendLine("empty title: ${count("title IS NULL OR title=''")}")
+        sb.appendLine("is_music=1 and title ok (R Music rule): ${count("is_music=1 AND title != ''")}")
+        sb.appendLine("is_trashed=1: ${count("is_trashed=1")}")
+        sb.appendLine("is_pending=1: ${count("is_pending=1")}")
+        sb.appendLine("duration<=0 or null: ${count("duration IS NULL OR duration<=0")}")
+        sb.appendLine("no artist (null/empty): ${count("artist IS NULL OR artist=''")}")
+        sb.appendLine("Min length filter: ${PreferenceUtil.filterLength}s, whitelist: ${PreferenceUtil.isWhiteList}")
+        sb.appendLine("Blacklist: ${code.name.monkey.retromusic.providers.BlacklistStore.getInstance(ctx).paths}")
+        runCatching {
+            ctx.contentResolver.query(
+                uri, arrayOf("_id", "title", "artist", "_display_name", "is_music", "duration"),
+                "NOT (is_music=1 AND title != '')", null, "date_modified DESC"
+            )?.use { c ->
+                sb.appendLine("--- first rows R Music drops ---")
+                var i = 0
+                while (c.moveToNext() && i < 8) {
+                    sb.appendLine("${c.getString(3)} | title=${c.getString(1)} | artist=${c.getString(2)} | music=${c.getString(4)} | ${c.getString(5)}")
+                    i++
+                }
+            }
+        }
+        return sb.toString()
+    }
+
     /** What the music service did to its notification (why it vanished). Copy it and send it. */
     private fun setupServiceLogPreference() {
         val pref = findPreference<Preference>("service_log") ?: return
@@ -211,6 +269,7 @@ class RSettingsFragment : AbsSettingsFragment() {
         super.onViewCreated(view, savedInstanceState)
         setupBatteryPreference()
         setupServiceLogPreference()
+        setupLibraryDiagnostics()
         findPreference<Preference>("clear_vocal_stems")?.let { pref ->
             val ctx = requireContext()
             fun refresh() {

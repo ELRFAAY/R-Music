@@ -280,5 +280,11 @@
             android:summary="@string/r_service_log_summary"
             android:title="@string/r_service_log_title"
             app:icon="@drawable/ic_notification" />
+        <androidx.preference.Preference
+            android:key="library_diagnostics"
+            android:layout="@layout/list_item_view"
+            android:summary="@string/r_library_diag_summary"
+            android:title="@string/r_library_diag_title"
+            app:icon="@drawable/ic_notification" />
     </code.name.monkey.appthemehelper.common.prefs.supportv7.ATEPreferenceCategory>
 </androidx.preference.PreferenceScreen>
