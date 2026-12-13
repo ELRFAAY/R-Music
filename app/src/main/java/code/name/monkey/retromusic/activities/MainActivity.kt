@@ -79,6 +79,15 @@ class MainActivity : AbsCastActivity() {
 
         WhatsNewFragment.showChangeLog(this)
         checkPendingArtistMerge()
+        // Audio files the phone's media index forgot are registered again (see LibraryRescan).
+        code.name.monkey.retromusic.util.LibraryRescan.run(this) { n ->
+            if (n > 0) runOnUiThread {
+                val vm = libraryViewModel
+                vm.forceReload(code.name.monkey.retromusic.fragments.ReloadType.Songs)
+                vm.forceReload(code.name.monkey.retromusic.fragments.ReloadType.Albums)
+                vm.forceReload(code.name.monkey.retromusic.fragments.ReloadType.Artists)
+            }
+        }
         // A restored backup can change the saved icon without touching the launcher.
         code.name.monkey.retromusic.util.AppIconHelper.sync(this)
     }
