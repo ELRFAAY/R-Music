@@ -209,6 +209,13 @@ class SongsFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, GridLay
             currentSortOrder == SongSortOrder.SONG_DATE
         sortOrderMenu.add(
             0,
+            R.id.action_song_sort_order_date_asc,
+            5,
+            R.string.sort_order_date_oldest
+        ).isChecked =
+            currentSortOrder == SongSortOrder.SONG_DATE_ASC
+        sortOrderMenu.add(
+            0,
             R.id.action_song_sort_order_date_modified,
             6,
             R.string.sort_order_date_modified
@@ -371,6 +378,7 @@ class SongsFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, GridLay
             R.id.action_song_sort_order_album -> SongSortOrder.SONG_ALBUM
             R.id.action_song_sort_order_year -> SongSortOrder.SONG_YEAR
             R.id.action_song_sort_order_date -> SongSortOrder.SONG_DATE
+            R.id.action_song_sort_order_date_asc -> SongSortOrder.SONG_DATE_ASC
             R.id.action_song_sort_order_composer -> SongSortOrder.COMPOSER
             R.id.action_song_sort_order_date_modified -> SongSortOrder.SONG_DATE_MODIFIED
             else -> PreferenceUtil.songSortOrder

@@ -810,4 +810,5 @@
     <string name="restore_select_all">Select all</string>
     <string name="restore_in_progress">Restoring… please wait and do not close the app</string>
     <string name="restore_done">Restore finished</string>
+    <string name="sort_order_date_oldest">Date added (oldest first)</string>
 </resources>

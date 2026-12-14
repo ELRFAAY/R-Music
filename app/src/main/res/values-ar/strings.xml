@@ -453,7 +453,7 @@
     <string name="sort_order_album">الالبوم</string>
     <string name="sort_order_artist">الفنان</string>
     <string name="sort_order_composer">المؤلف</string>
-    <string name="sort_order_date">التاريخ</string>
+    <string name="sort_order_date">تاريخ الإضافة (الأحدث أولًا)</string>
     <string name="sort_order_date_modified">تاريخ التعديل</string>
     <string name="sort_order_default">الافتراضي</string>
     <string name="sort_order_num_songs">عدد الأغاني</string>
@@ -816,4 +816,5 @@
     <string name="restore_select_all">تحديد الكل</string>
     <string name="restore_in_progress">جاري الاستعادة… استنى ومتقفلش التطبيق</string>
     <string name="restore_done">الاستعادة خلصت</string>
+    <string name="sort_order_date_oldest">تاريخ الإضافة (الأقدم أولًا)</string>
 </resources>

@@ -104,6 +104,9 @@ class SortOrder {
             /* Song sort order date */
             const val SONG_DATE = MediaStore.Audio.Media.DATE_ADDED + " DESC"
 
+            /* Song sort order date added, oldest first */
+            const val SONG_DATE_ASC = MediaStore.Audio.Media.DATE_ADDED + " ASC"
+
             /* Song sort modified date */
             const val SONG_DATE_MODIFIED = MediaStore.Audio.Media.DATE_MODIFIED + " DESC"
 
