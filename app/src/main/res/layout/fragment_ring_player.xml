@@ -265,7 +265,9 @@
 
     <!-- First-use hint, shown once over the cover -->
     <!-- Time pill at the bottom middle of the cover: elapsed / -remaining, tap = total -->
-    <TextView
+    <!-- Always left to right, whatever the app language: "-countdown / song length". Three separate
+         texts so the minus sign can never jump to the other number. -->
+    <LinearLayout
         android:id="@+id/timePill"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -274,16 +276,46 @@
         android:clickable="true"
         android:focusable="true"
         android:gravity="center"
+        android:layoutDirection="ltr"
+        android:orientation="horizontal"
         android:paddingHorizontal="12dp"
         android:paddingVertical="4dp"
-        android:textColor="@color/md_white_1000"
-        android:textDirection="ltr"
-        android:textSize="11sp"
-        android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="@id/ringCoverArea"
         app:layout_constraintEnd_toEndOf="@id/ringCoverArea"
-        app:layout_constraintStart_toStartOf="@id/ringCoverArea"
-        tools:text="01:23 / 03:45" />
+        app:layout_constraintStart_toStartOf="@id/ringCoverArea">
+
+        <TextView
+            android:id="@+id/timeCountdown"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layoutDirection="ltr"
+            android:textColor="@color/md_white_1000"
+            android:textDirection="ltr"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            tools:text="-01:23" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layoutDirection="ltr"
+            android:text=" / "
+            android:textColor="@color/md_white_1000"
+            android:textDirection="ltr"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/timeTotal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layoutDirection="ltr"
+            android:textColor="@color/md_white_1000"
+            android:textDirection="ltr"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            tools:text="03:45" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/swipeHint"

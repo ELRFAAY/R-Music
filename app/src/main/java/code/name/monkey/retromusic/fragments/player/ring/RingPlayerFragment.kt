@@ -821,21 +821,18 @@ class RingPlayerFragment : AbsPlayerFragment(R.layout.fragment_ring_player),
     private var lastTotalMs = 0
 
     /**
-     * "elapsed / -remaining": the left number counts up, the right one counts down and carries the
-     * minus sign. A tap on the pill shows the song length instead of the remaining time.
+     * "-remaining / song length", always laid out left to right (YouTube style): the countdown with its
+     * minus sign on the left, the fixed song length on the right, in every app language.
      */
     private fun updateTimePill() {
-        val pill = _binding?.timePill ?: return
-        pill.isVisible = !showingLyrics
-        // Always left-to-right, whatever the app language.
-        pill.textDirection = android.view.View.TEXT_DIRECTION_LTR
+        val b = _binding ?: return
+        b.timePill.isVisible = !showingLyrics
         val total = code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(lastTotalMs.toLong())
-        // On the phone the text shows mirrored, so the string is written countdown-first: the screen then has
-        // the fixed song length on the left and the countdown (-3:00, -2:59, ...) on the right.
-        val right = "-" + code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(
+        val left = code.name.monkey.retromusic.util.MusicUtil.getReadableDurationString(
             (lastTotalMs - lastProgressMs).coerceAtLeast(0).toLong()
         )
-        pill.text = "\u200E$right / $total"
+        b.timeCountdown.text = "-$left"
+        b.timeTotal.text = total
     }
 
     override fun onProgressChanged(
