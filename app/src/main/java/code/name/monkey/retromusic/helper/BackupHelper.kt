@@ -335,6 +335,7 @@ object BackupHelper : KoinComponent {
                 val o = arr.getJSONObject(i)
                 val song = findSong(o) ?: continue
                 historyDao.upsertSongInHistory(song.toHistoryEntity(o.optLong("time_played")))
+                legacyHistory(song.id, o.optLong("time_played"))
             }
         }
         root.optJSONArray("playCounts")?.let { arr ->
@@ -344,6 +345,7 @@ object BackupHelper : KoinComponent {
                 val existing = playCountDao.findSongExistInPlayCount(song.id)
                 val count = maxOf(o.optInt("play_count"), existing?.playCount ?: 0)
                 val timePlayed = maxOf(o.optLong("time_played"), existing?.timePlayed ?: 0L)
+                legacyPlayCount(song.id, count)
                 playCountDao.upsertSongInPlayCount(
                     song.toPlayCount().let {
                         PlayCountEntity(
@@ -381,6 +383,42 @@ object BackupHelper : KoinComponent {
                     )
                 )
             }
+        }
+    }
+
+    // The app has TWO history / play count stores: the Room tables (backed up and restored here) and
+    // the older SQLite stores that feed "Recently played" and "Top tracks" on Home. Restoring only the
+    // Room ones left those Home lists empty, so the same data is written to the older stores too,
+    // only for songs they do not know yet (nothing existing is changed).
+    private fun legacyHistory(songId: Long, time: Long) {
+        runCatching {
+            val ctx = org.koin.core.context.GlobalContext.get().get<Context>()
+            val store = code.name.monkey.retromusic.providers.HistoryStore.getInstance(ctx)
+            if (store.contains(songId)) return
+            val values = android.content.ContentValues().apply {
+                put(code.name.monkey.retromusic.providers.HistoryStore.RecentStoreColumns.ID, songId)
+                put(
+                    code.name.monkey.retromusic.providers.HistoryStore.RecentStoreColumns.TIME_PLAYED,
+                    if (time > 0) time else System.currentTimeMillis()
+                )
+            }
+            store.writableDatabase.insert(
+                code.name.monkey.retromusic.providers.HistoryStore.RecentStoreColumns.NAME, null, values
+            )
+        }
+    }
+
+    private fun legacyPlayCount(songId: Long, count: Int) {
+        runCatching {
+            val ctx = org.koin.core.context.GlobalContext.get().get<Context>()
+            val store = code.name.monkey.retromusic.providers.SongPlayCountStore.getInstance(ctx)
+            val known = store.readableDatabase.query(
+                code.name.monkey.retromusic.providers.SongPlayCountStore.SongPlayCountColumns.NAME,
+                arrayOf(code.name.monkey.retromusic.providers.SongPlayCountStore.SongPlayCountColumns.ID),
+                code.name.monkey.retromusic.providers.SongPlayCountStore.SongPlayCountColumns.ID + "=?",
+                arrayOf(songId.toString()), null, null, null
+            ).use { it.moveToFirst() }
+            if (!known) repeat(count.coerceIn(0, 300)) { store.bumpPlayCount(songId) }
         }
     }
 
