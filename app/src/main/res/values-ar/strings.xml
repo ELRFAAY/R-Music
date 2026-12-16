@@ -817,4 +817,10 @@
     <string name="restore_in_progress">جاري الاستعادة… استنى ومتقفلش التطبيق</string>
     <string name="restore_done">الاستعادة خلصت</string>
     <string name="sort_order_date_oldest">تاريخ الإضافة (الأقدم أولًا)</string>
+    <string name="no_songs_folders">مفيش مجلدات فيها أغاني</string>
+    <string name="folder_browse_files">تصفّح الملفات</string>
+    <string name="folder_browse_files_summary">افتح متصفّح الملفات العادي</string>
+    <string name="folder_hide">إخفاء المجلد</string>
+    <string name="folder_unhide">إظهار المجلد</string>
+    <string name="folder_show_hidden">إظهار المجلدات المخفية</string>
 </resources>

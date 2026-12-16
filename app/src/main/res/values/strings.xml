@@ -811,4 +811,10 @@
     <string name="restore_in_progress">Restoring… please wait and do not close the app</string>
     <string name="restore_done">Restore finished</string>
     <string name="sort_order_date_oldest">Date added (oldest first)</string>
+    <string name="no_songs_folders">No folders with songs</string>
+    <string name="folder_browse_files">Browse files</string>
+    <string name="folder_browse_files_summary">Open the normal file browser</string>
+    <string name="folder_hide">Hide folder</string>
+    <string name="folder_unhide">Show folder</string>
+    <string name="folder_show_hidden">Show hidden folders</string>
 </resources>
