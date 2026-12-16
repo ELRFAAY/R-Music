@@ -318,6 +318,46 @@ public class SongPlayCountStore extends SQLiteOpenHelper {
     database.endTransaction();
   }
 
+  /**
+   * Used by backup restore: writes [count] plays into the week of [timePlayedMs] (the oldest tracked
+   * week if it is older), only when this song has no row yet. Existing rows are never changed.
+   */
+  public void restoreCount(final long songId, final int count, final long timePlayedMs) {
+    if (songId == -1 || count <= 0) {
+      return;
+    }
+    final SQLiteDatabase database = getWritableDatabase();
+    final Cursor existing =
+        database.query(
+            SongPlayCountColumns.NAME,
+            new String[] {SongPlayCountColumns.ID},
+            WHERE_ID_EQUALS,
+            new String[] {String.valueOf(songId)},
+            null,
+            null,
+            null);
+    final boolean has = existing != null && existing.moveToFirst();
+    if (existing != null) {
+      existing.close();
+    }
+    if (has) {
+      return;
+    }
+    int weeksAgo =
+        timePlayedMs > 0 ? mNumberOfWeeksSinceEpoch - (int) (timePlayedMs / ONE_WEEK_IN_MS) : 0;
+    weeksAgo = Math.max(0, Math.min(NUM_WEEKS - 1, weeksAgo));
+    final int[] playCounts = new int[NUM_WEEKS];
+    playCounts[weeksAgo] = count;
+    final ContentValues values = new ContentValues(NUM_WEEKS + 3);
+    values.put(SongPlayCountColumns.ID, songId);
+    values.put(SongPlayCountColumns.LAST_UPDATED_WEEK_INDEX, mNumberOfWeeksSinceEpoch);
+    values.put(SongPlayCountColumns.PLAY_COUNT_SCORE, calculateScore(playCounts));
+    for (int i = 0; i < NUM_WEEKS; i++) {
+      values.put(getColumnNameForWeek(i), playCounts[i]);
+    }
+    database.insert(SongPlayCountColumns.NAME, null, values);
+  }
+
   public void clear() {
     final SQLiteDatabase database = getWritableDatabase();
     database.delete(SongPlayCountColumns.NAME, null, null);

@@ -329,13 +329,18 @@ object BackupHelper : KoinComponent {
         }
 
         val historyDao = database.historyDao()
+        val haveHistory = historyDao.allHistory().associate { it.id to it.timePlayed }
         val playCountDao = database.playCountDao()
         root.optJSONArray("history")?.let { arr ->
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
                 val song = findSong(o) ?: continue
-                historyDao.upsertSongInHistory(song.toHistoryEntity(o.optLong("time_played")))
-                legacyHistory(song.id, o.optLong("time_played"))
+                // Merge: keep what this phone already has; take the backup's only when it is newer / new.
+                val t = o.optLong("time_played")
+                if ((haveHistory[song.id] ?: 0L) < t) {
+                    historyDao.upsertSongInHistory(song.toHistoryEntity(t))
+                }
+                legacyHistory(song.id, t)
             }
         }
         root.optJSONArray("playCounts")?.let { arr ->
@@ -345,7 +350,7 @@ object BackupHelper : KoinComponent {
                 val existing = playCountDao.findSongExistInPlayCount(song.id)
                 val count = maxOf(o.optInt("play_count"), existing?.playCount ?: 0)
                 val timePlayed = maxOf(o.optLong("time_played"), existing?.timePlayed ?: 0L)
-                legacyPlayCount(song.id, count)
+                legacyPlayCount(song.id, count, timePlayed)
                 playCountDao.upsertSongInPlayCount(
                     song.toPlayCount().let {
                         PlayCountEntity(
@@ -408,17 +413,11 @@ object BackupHelper : KoinComponent {
         }
     }
 
-    private fun legacyPlayCount(songId: Long, count: Int) {
+    private fun legacyPlayCount(songId: Long, count: Int, time: Long) {
         runCatching {
             val ctx = org.koin.core.context.GlobalContext.get().get<Context>()
-            val store = code.name.monkey.retromusic.providers.SongPlayCountStore.getInstance(ctx)
-            val known = store.readableDatabase.query(
-                code.name.monkey.retromusic.providers.SongPlayCountStore.SongPlayCountColumns.NAME,
-                arrayOf(code.name.monkey.retromusic.providers.SongPlayCountStore.SongPlayCountColumns.ID),
-                code.name.monkey.retromusic.providers.SongPlayCountStore.SongPlayCountColumns.ID + "=?",
-                arrayOf(songId.toString()), null, null, null
-            ).use { it.moveToFirst() }
-            if (!known) repeat(count.coerceIn(0, 300)) { store.bumpPlayCount(songId) }
+            code.name.monkey.retromusic.providers.SongPlayCountStore.getInstance(ctx)
+                .restoreCount(songId, count.coerceAtMost(5000), time)
         }
     }
 
