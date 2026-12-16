@@ -17,6 +17,8 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.liveData
 import androidx.lifecycle.switchMap
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import code.name.monkey.retromusic.db.ListeningEventDao
 import code.name.monkey.retromusic.db.ListeningEventEntity
 import code.name.monkey.retromusic.db.ListeningStats
@@ -56,6 +58,15 @@ class ListeningStatsViewModel(
     suspend fun songIndex(): SongIndex = withContext(Dispatchers.IO) { SongIndex(repository.allSongs()) }
 
     private val periodDays = MutableLiveData(7)
+
+    init {
+        // Plays that the history knows but that never became listening events are added (see ListeningBackfill).
+        viewModelScope.launch {
+            code.name.monkey.retromusic.util.ListeningBackfill.run(
+                org.koin.core.context.GlobalContext.get().get<android.content.Context>()
+            )
+        }
+    }
 
     /** Start of the chosen period in ms since epoch; 0 means all time. */
     private val since = MutableLiveData(daysAgo(7))

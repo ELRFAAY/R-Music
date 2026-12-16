@@ -19,6 +19,13 @@ interface ListeningEventDao {
     suspend fun firstArtists(): List<FirstArtistRow>
 
     @Insert
+    suspend fun insertReturningId(event: ListeningEventEntity): Long
+
+    /** A running session is saved while it plays and updated here, so the stats grow live. */
+    @Query("UPDATE ListeningEventEntity SET listened_ms = :ms WHERE id = :id")
+    suspend fun updateListened(id: Long, ms: Long)
+
+    @Insert
     suspend fun insertAll(events: List<ListeningEventEntity>)
 
     @Query("SELECT * FROM ListeningEventEntity ORDER BY played_at DESC")

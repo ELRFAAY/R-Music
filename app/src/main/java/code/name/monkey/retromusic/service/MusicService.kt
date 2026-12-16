@@ -120,6 +120,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.koin.java.KoinJavaComponent.get
 import code.name.monkey.retromusic.db.ListeningEventDao
@@ -394,7 +396,7 @@ class MusicService : MediaBrowserServiceCompat(),
         mediaSession?.isActive = false
         // serviceScope is cancelled below, so this one-off save uses its own short-lived scope.
         listeningTracker.flush()?.let { event ->
-            CoroutineScope(Job() + IO).launch { listeningEventDao.insert(event) }
+            CoroutineScope(Job() + IO).launch { saveListening(event, true) }
         }
         clearCheckpoint()
         quit()
@@ -1214,6 +1216,12 @@ class MusicService : MediaBrowserServiceCompat(),
                 }
                 songPlayCountHelper.notifyPlayStateChanged(isPlaying)
                 listeningTracker.onPlayStateChanged(isPlaying)
+                if (!isPlaying) {
+                    // Paused: save the session so far right away (see saveListening).
+                    listeningTracker.peek()?.let { e ->
+                        CoroutineScope(Job() + IO).launch { runCatching { saveListening(e, false) } }
+                    }
+                }
                 if (isPlaying) startCheckpoints()
                 playingNotification?.setPlaying(isPlaying)
                 startForegroundOrNotify()
@@ -1251,7 +1259,7 @@ class MusicService : MediaBrowserServiceCompat(),
                 val finishedListening = listeningTracker.onSongChanged(currentSong, isPlaying)
                 clearCheckpoint()
                 serviceScope.launch(IO) {
-                    finishedListening?.let { listeningEventDao.insert(it) }
+                    finishedListening?.let { saveListening(it, true) }
                     val currentSong = currentSong
                     HistoryStore.getInstance(this@MusicService).addSongId(currentSong.id)
                     if (songPlayCountHelper.shouldBumpPlayCount()) {
@@ -1306,6 +1314,25 @@ class MusicService : MediaBrowserServiceCompat(),
 
     private var notificationTick = 0
 
+    // A listening session is written to the database as soon as it is worth saving and UPDATED while
+    // it runs (every 15 s, on pause, at the song change). Before, it was written only when the song
+    // changed or the service ended, so playing one long song (or a killed app) left the stats stuck.
+    private val listeningMutex = Mutex()
+    private val liveListeningRows = HashMap<Long, Long>() // session start (ms) -> row id
+
+    private suspend fun saveListening(e: code.name.monkey.retromusic.db.ListeningEventEntity, close: Boolean) {
+        listeningMutex.withLock {
+            val rowId = liveListeningRows[e.playedAt]
+            if (rowId == null) {
+                val id = listeningEventDao.insertReturningId(e)
+                if (!close) liveListeningRows[e.playedAt] = id
+            } else {
+                listeningEventDao.updateListened(rowId, e.listenedMs)
+                if (close) liveListeningRows.remove(e.playedAt)
+            }
+        }
+    }
+
     // The listening time of the running song is only saved when the song changes or the service ends.
     // If the app is killed or crashes meanwhile that time was lost (stats stuck), so the session so
     // far is written to preferences every 15 s and saved as an event at the next start.
@@ -1315,12 +1342,7 @@ class MusicService : MediaBrowserServiceCompat(),
         override fun run() {
             if (isQuitting || !isPlaying) return
             listeningTracker.peek()?.let { e ->
-                checkpointPrefs.edit().putString(
-                    "event",
-                    org.json.JSONObject().put("id", e.songId).put("t", e.title).put("a", e.artistName)
-                        .put("al", e.albumName).put("d", e.duration).put("at", e.playedAt)
-                        .put("ms", e.listenedMs).toString()
-                ).apply()
+                CoroutineScope(Job() + IO).launch { runCatching { saveListening(e, false) } }
             }
             uiThreadHandler?.postDelayed(this, 15_000)
         }

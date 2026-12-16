@@ -276,7 +276,10 @@ object BackupHelper : KoinComponent {
         val folder = File(context.filesDir, LYRICS_PATH)
         folder.mkdirs()
         // Only the file name is used, so an entry can never write outside the lyrics folder.
-        File(folder, zipEntry.getFileName()).outputStream().buffered().use { out ->
+        // Merge: a lyrics file that already exists here is kept; only new ones are taken.
+        val target = File(folder, zipEntry.getFileName())
+        if (target.exists() && target.length() > 0) return
+        target.outputStream().buffered().use { out ->
             zipIn.copyTo(out)
         }
     }
@@ -699,7 +702,10 @@ object BackupHelper : KoinComponent {
         }
         val playlistEntity = repository.checkPlaylistExists(playlistName).firstOrNull()
         if (playlistEntity != null) {
-            val songEntities = songs.map {
+            // Merge: songs already in this playlist are not added again, only the new ones.
+            val have = database.playlistDao().favoritesSongs(playlistEntity.playListId)
+                .map { it.id }.toHashSet()
+            val songEntities = songs.filter { it.id !in have }.map {
                 it.toSongEntity(playlistEntity.playListId)
             }
             repository.insertSongs(songEntities)
