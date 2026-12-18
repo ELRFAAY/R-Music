@@ -251,10 +251,18 @@ abstract class AbsArtistDetailsFragment : AbsMainActivityFragment(R.layout.fragm
                 // A separate scrolling list (recycles rows). Putting hundreds of rows inside the
                 // page itself froze the app (ANR).
                 val ctx = requireContext()
+                // The full list opens as a GRID (owner's request). It follows the page's grid style and
+                // column count when one is picked; with the list style it falls back to item_grid, 3 columns.
+                val pageStyle = PreferenceUtil.artistDetailSongStyle
+                val sheetLayout = if (pageStyle == 0) R.layout.item_grid else songItemLayout()
+                val sheetColumns = if (pageStyle == 0) 3 else PreferenceUtil.artistDetailSongColumns
                 val list = androidx.recyclerview.widget.RecyclerView(ctx).apply {
-                    layoutManager = LinearLayoutManager(ctx)
+                    layoutManager = GridLayoutManager(ctx, sheetColumns)
+                    clipToPadding = false
+                    val pad = (8 * ctx.resources.displayMetrics.density).toInt()
+                    setPadding(pad, pad, pad, pad)
                     adapter = SimpleSongAdapter(
-                        requireActivity(), ArrayList(allSongs), R.layout.item_list, showAlbumAsSubtitle = true
+                        requireActivity(), ArrayList(allSongs), sheetLayout, showAlbumAsSubtitle = true
                     )
                 }
                 val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
