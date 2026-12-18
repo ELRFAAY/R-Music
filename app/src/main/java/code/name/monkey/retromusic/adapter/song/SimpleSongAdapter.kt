@@ -36,6 +36,14 @@ class SimpleSongAdapter(
         notifyDataSetChanged()
     }
 
+    /** Adds songs at the end without rebinding the rows that are already there. */
+    fun appendDataSet(extra: List<Song>) {
+        if (extra.isEmpty()) return
+        val start = dataSet.size
+        dataSet.addAll(extra)
+        notifyItemRangeInserted(start, extra.size)
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         return ViewHolder(LayoutInflater.from(activity).inflate(itemLayoutRes, parent, false))
     }

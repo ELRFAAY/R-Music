@@ -37,6 +37,7 @@ import code.name.monkey.retromusic.helper.MusicPlayerRemote
 import code.name.monkey.retromusic.helper.SortOrder
 import code.name.monkey.retromusic.interfaces.IAlbumClickListener
 import code.name.monkey.retromusic.model.Artist
+import code.name.monkey.retromusic.model.Song
 import code.name.monkey.retromusic.network.Result
 import code.name.monkey.retromusic.network.model.LastFmArtist
 import code.name.monkey.retromusic.repository.RealRepository
@@ -149,6 +150,7 @@ abstract class AbsArtistDetailsFragment : AbsMainActivityFragment(R.layout.fragm
             else GridLayoutManager(this.context, PreferenceUtil.artistDetailSongColumns)
             adapter = songAdapter
         }
+        expandToken++
         if (::artist.isInitialized) {
             allSongsShown = false
             songsStaged = true
@@ -201,6 +203,18 @@ abstract class AbsArtistDetailsFragment : AbsMainActivityFragment(R.layout.fragm
     private var allSongsShown = false
     private var songsStaged = false
 
+    /** Bumped whenever the song list is rebuilt, so a step-by-step expansion that is still running stops. */
+    private var expandToken = 0
+
+    private fun appendSongsInChunks(all: List<Song>, from: Int, token: Int) {
+        if (token != expandToken || _binding == null || from >= all.size) return
+        val end = minOf(from + SONG_CHUNK, all.size)
+        songAdapter.appendDataSet(all.subList(from, end))
+        if (end < all.size) {
+            binding.root.postDelayed({ appendSongsInChunks(all, end, token) }, SONG_CHUNK_DELAY_MS)
+        }
+    }
+
     private fun showArtist(artist: Artist) {
         if (artist.songCount == 0) {
             findNavController().navigateUp()
@@ -248,39 +262,26 @@ abstract class AbsArtistDetailsFragment : AbsMainActivityFragment(R.layout.fragm
             showAll.text = getString(R.string.show_all_songs, allSongs.size)
             showAll.isVisible = true
             showAll.setOnClickListener {
-                // A separate scrolling list (recycles rows). Putting hundreds of rows inside the
-                // page itself froze the app (ANR).
-                val ctx = requireContext()
-                // The full list opens as a GRID (owner's request). It follows the page's grid style and
-                // column count when one is picked; with the list style it falls back to item_grid, 3 columns.
-                val pageStyle = PreferenceUtil.artistDetailSongStyle
-                val sheetLayout = if (pageStyle == 0) R.layout.item_grid else songItemLayout()
-                val sheetColumns = if (pageStyle == 0) 3 else PreferenceUtil.artistDetailSongColumns
-                val list = androidx.recyclerview.widget.RecyclerView(ctx).apply {
-                    layoutManager = GridLayoutManager(ctx, sheetColumns)
-                    clipToPadding = false
-                    val pad = (8 * ctx.resources.displayMetrics.density).toInt()
-                    setPadding(pad, pad, pad, pad)
-                    adapter = SimpleSongAdapter(
-                        requireActivity(), ArrayList(allSongs), sheetLayout, showAlbumAsSubtitle = true
-                    )
-                }
-                val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
-                // Opens full height like a page (not a half-open drop-down panel).
-                sheet.setContentView(
-                    list,
-                    android.view.ViewGroup.LayoutParams(
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                        ctx.resources.displayMetrics.heightPixels
-                    )
-                )
-                sheet.behavior.skipCollapsed = true
-                sheet.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
-                sheet.show()
+                // The rest of the songs come in right under the ones already shown, in the page's own
+                // list / grid, a few at a time: all of them in one go froze the app (hundreds of rows with
+                // covers inside the scrolling page), a separate popup list was not what the owner wanted.
+                showAll.isVisible = false
+                allSongsShown = true
+                appendSongsInChunks(allSongs, songAdapter.itemCount, ++expandToken)
             }
         } else {
             showAll.isVisible = false
-            songAdapter.swapDataSet(allSongs)
+            val token = ++expandToken
+            if (allSongs.size <= FIRST_SONGS) {
+                songAdapter.swapDataSet(allSongs)
+            } else {
+                // Already expanded: keep what is on screen if it is the same songs, and carry on adding the rest.
+                val shown = songAdapter.itemCount
+                val same = shown in 1..allSongs.size &&
+                    songAdapter.dataSet.map { it.id } == allSongs.take(shown).map { it.id }
+                if (!same) songAdapter.swapDataSet(allSongs.take(FIRST_SONGS))
+                appendSongsInChunks(allSongs, if (same) shown else FIRST_SONGS, token)
+            }
         }
         albumAdapter.swapDataSet(artist.albums)
     }
@@ -743,3 +744,5 @@ abstract class AbsArtistDetailsFragment : AbsMainActivityFragment(R.layout.fragm
 }
 private const val FIRST_SONGS = 30
 private const val STAGE_SONGS = 9
+private const val SONG_CHUNK = 24
+private const val SONG_CHUNK_DELAY_MS = 160L
