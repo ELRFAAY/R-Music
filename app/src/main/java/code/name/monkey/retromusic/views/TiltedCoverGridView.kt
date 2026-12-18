@@ -168,6 +168,46 @@ class TiltedCoverGridView @JvmOverloads constructor(
     private var speedDpPerSec = runCatching { PreferenceUtil.homeCoversSpeed.coerceAtLeast(0).toFloat() }.getOrDefault(20f)
 
     private var offsetPx = 0f
+
+    /**
+     * The wall is first laid out in a small header and then stretched to the whole screen by the home
+     * screen; drawn before that, the tiles jumped in size, tilt and position in front of the user.
+     * Nothing is drawn until the home screen says the final size is in place ([settle]); a timer is the
+     * fallback if it never does.
+     */
+    private var settled = false
+
+    fun settle() {
+        if (settled) return
+        settled = true
+        invalidate()
+    }
+
+    private val settleFallback = Runnable { settle() }
+
+    // Read once per configure() instead of on every frame (and for every column).
+    private var shapeTall = false
+    private var motionAllDown = false
+
+    private fun refreshPrefs() {
+        shapeTall = PreferenceUtil.homeCoversShape == "tall"
+        motionAllDown = PreferenceUtil.homeCoversMotion == "down"
+    }
+
+    // A change of covers is cross-faded instead of swapped in one frame; while there are no covers yet,
+    // plain tiles with the same grid and motion stand in for them (so the area is never black).
+    private var fadeFrom: List<Bitmap> = emptyList()
+    private var fadeStart = 0L
+    private val fadeMillis = 280L
+    private var awaitingCovers = true
+    private val placeholderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(34, 255, 255, 255) }
+
+    private fun swapCovers(newList: List<Bitmap>) {
+        fadeFrom = covers
+        covers = newList
+        fadeStart = System.nanoTime()
+        awaitingCovers = false
+    }
     /** The reference video drifts at about 27 dp/s where the setting says 20: scale so the setting keeps its meaning. */
     private val SPEED_SCALE = 1.35f
     private var lastFrameNanos = 0L
@@ -178,6 +218,7 @@ class TiltedCoverGridView @JvmOverloads constructor(
         angleDeg = angleDegrees.coerceIn(0, 45).toFloat()
         darkness = (darknessPercent.coerceIn(0, 90)) / 100f
         speedDpPerSec = speedDpPerSecond.coerceAtLeast(0).toFloat()
+        refreshPrefs()
         applyShade(width.toFloat())
         lastFrameNanos = 0L
         invalidate()
@@ -187,6 +228,8 @@ class TiltedCoverGridView @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        refreshPrefs()
+        postDelayed(settleFallback, 700)
         restoreFromDisk()
     }
 
@@ -209,7 +252,7 @@ class TiltedCoverGridView @JvmOverloads constructor(
             }.getOrNull() ?: return@execute
             post {
                 if (covers.isEmpty() && coverSongs.isEmpty()) {
-                    covers = loadedFromDisk
+                    swapCovers(loadedFromDisk)
                     invalidate()
                 }
             }
@@ -246,6 +289,8 @@ class TiltedCoverGridView @JvmOverloads constructor(
         closeStackNow()
         if (songs.isEmpty()) {
             loading = false
+            awaitingCovers = false
+            fadeFrom = emptyList()
             covers = emptyList()
             coverSongs = emptyList()
             stacks = emptyMap()
@@ -284,7 +329,7 @@ class TiltedCoverGridView @JvmOverloads constructor(
                         }
                     }
                 }
-                covers = outCovers
+                swapCovers(outCovers)
                 coverSongs = outSongs
                 stacks = stackMap.filterKeys { it in members }
                 memberCovers = members
@@ -420,8 +465,21 @@ class TiltedCoverGridView @JvmOverloads constructor(
         val w = width.toFloat()
         val h = height.toFloat()
         val list = covers
-        if (list.isNotEmpty() && w > 0f && h > 0f) {
-            drawGrid(canvas, list, w, h)
+        var fading = false
+        if (settled && w > 0f && h > 0f) {
+            if (list.isNotEmpty()) {
+                val a = ((System.nanoTime() - fadeStart) / 1_000_000f / fadeMillis).coerceIn(0f, 1f)
+                if (a < 1f) {
+                    fading = true
+                    if (fadeFrom.isNotEmpty()) drawGrid(canvas, fadeFrom, w, h, 255) else drawPlaceholders(canvas, w, h)
+                    drawGrid(canvas, list, w, h, (a * 255).toInt())
+                } else {
+                    fadeFrom = emptyList()
+                    drawGrid(canvas, list, w, h, 255)
+                }
+            } else if (awaitingCovers) {
+                drawPlaceholders(canvas, w, h)
+            }
         }
         canvas.drawRect(0f, 0f, w, h, shadePaint)
         canvas.drawRect(0f, h * 0.7f, w, h, fadePaint)
@@ -437,7 +495,26 @@ class TiltedCoverGridView @JvmOverloads constructor(
             postInvalidateOnAnimation()
         } else {
             lastFrameNanos = 0L
+            if (fading) postInvalidateOnAnimation()
         }
+    }
+
+    /** Plain rounded tiles on the real grid, shown until the first covers are ready. */
+    private fun drawPlaceholders(canvas: Canvas, w: Float, h: Float) {
+        val g = gridFor(w, h)
+        val saved = canvas.save()
+        canvas.rotate(-angleDeg, w / 2f, h / 2f)
+        val radius = g.tile * 0.1f
+        for (col in 0 until g.cols) {
+            val x = g.startX + col * g.stepX
+            val (_, frac) = columnShiftAndFrac(col, g.stepY)
+            for (row in 0 until g.rows) {
+                val y = g.startY + (row - 1) * g.stepY + frac
+                dst.set(x, y, x + g.tile, y + g.tileH)
+                canvas.drawRoundRect(dst, radius, radius, placeholderPaint)
+            }
+        }
+        canvas.restoreToCount(saved)
     }
 
     /** Layout numbers shared by drawing and tap detection. Cards are tall (2:3), like the reference video. */
@@ -454,7 +531,7 @@ class TiltedCoverGridView @JvmOverloads constructor(
 
     private fun gridFor(w: Float, h: Float): Grid {
         // Card width = 0.34 of the short side, so the wall looks the same in portrait and landscape.
-        val tall = PreferenceUtil.homeCoversShape == "tall"
+        val tall = shapeTall
         val tile = min(w, h) * (if (tall) 0.34f else 0.36f)
         val tileH = if (tall) tile * 1.5f else tile
         val gap = 8f * density
@@ -475,7 +552,7 @@ class TiltedCoverGridView @JvmOverloads constructor(
      * staggered, as in the reference video. Returns the whole-card shift and the fraction in pixels.
      */
     private fun columnShiftAndFrac(col: Int, stepY: Float): Pair<Int, Float> {
-        val allDown = PreferenceUtil.homeCoversMotion == "down"
+        val allDown = motionAllDown
         val o = (if (allDown || col % 2 == 0) offsetPx else -offsetPx) + col * 0.38f * stepY
         val shift = floor(o / stepY).toInt()
         return shift to (o - shift * stepY)
@@ -483,11 +560,15 @@ class TiltedCoverGridView @JvmOverloads constructor(
 
     private val tilePath = android.graphics.Path()
 
-    private fun drawGrid(canvas: Canvas, list: List<Bitmap>, w: Float, h: Float) {
+    private fun drawGrid(canvas: Canvas, list: List<Bitmap>, w: Float, h: Float, alpha: Int) {
         val g = gridFor(w, h)
         val saved = canvas.save()
         canvas.rotate(-angleDeg, w / 2f, h / 2f)
         val radius = g.tile * 0.1f
+        // Square cards: the covers are already rounded copies, so no per-card clip is needed (a clipPath
+        // for every card on every frame was the main cost of the wall).
+        val needClip = shapeTall
+        tilePaint.alpha = alpha
         for (col in 0 until g.cols) {
             val x = g.startX + col * g.stepX
             val (shift, frac) = columnShiftAndFrac(col, g.stepY)
@@ -500,17 +581,22 @@ class TiltedCoverGridView @JvmOverloads constructor(
                 val left = (bitmap.width - cropW) / 2
                 src.set(left, 0, left + cropW, bitmap.height)
                 dst.set(x, y, x + g.tile, y + g.tileH)
-                val c = canvas.save()
-                tilePath.rewind()
-                tilePath.addRoundRect(dst, radius, radius, android.graphics.Path.Direction.CW)
-                canvas.clipPath(tilePath)
-                canvas.drawBitmap(bitmap, src, dst, tilePaint)
-                canvas.restoreToCount(c)
-                if (selectedIds.isNotEmpty() && coverSongs.size == list.size) {
+                if (needClip) {
+                    val c = canvas.save()
+                    tilePath.rewind()
+                    tilePath.addRoundRect(dst, radius, radius, android.graphics.Path.Direction.CW)
+                    canvas.clipPath(tilePath)
+                    canvas.drawBitmap(bitmap, src, dst, tilePaint)
+                    canvas.restoreToCount(c)
+                } else {
+                    canvas.drawBitmap(bitmap, src, dst, tilePaint)
+                }
+                if (selectedIds.isNotEmpty() && coverSongs.size == list.size && list === covers) {
                     if (coverSongs[index].id in selectedIds) drawSelectionMark(canvas, dst)
                 }
             }
         }
+        tilePaint.alpha = 255
         canvas.restoreToCount(saved)
     }
 
@@ -746,7 +832,7 @@ class TiltedCoverGridView @JvmOverloads constructor(
     }
 
     private fun shouldAnimate(list: List<Bitmap>): Boolean {
-        if (frozen || screenOff || isExpanded || speedDpPerSec <= 0f || list.isEmpty() || !isShown) return false
+        if (frozen || screenOff || isExpanded || speedDpPerSec <= 0f || (list.isEmpty() && !awaitingCovers) || !isShown) return false
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled()
     }
 
@@ -777,6 +863,7 @@ class TiltedCoverGridView @JvmOverloads constructor(
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         expandAnimator?.cancel()
+        removeCallbacks(settleFallback)
         lastFrameNanos = 0L
         clearTargets()
         if (loading) {

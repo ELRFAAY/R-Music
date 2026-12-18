@@ -8,6 +8,14 @@ plugins {
     alias(libs.plugins.google.devtools.ksp)
 }
 
+// Short commit id, shown in the version name (About screen): tells which build is installed.
+val gitShortSha: String = try {
+    val proc = ProcessBuilder("git", "rev-parse", "--short", "HEAD").redirectErrorStream(true).start()
+    proc.inputStream.bufferedReader().readText().trim().ifEmpty { "dev" }
+} catch (e: Exception) {
+    "dev"
+}
+
 android {
     compileSdk = 36
     namespace = "code.name.monkey.retromusic"
@@ -72,7 +80,7 @@ android {
         getByName("debug") {
             signingConfig = theSigningConfig
             applicationIdSuffix = ".debug"
-            versionNameSuffix = " DEBUG"
+            versionNameSuffix = " DEBUG $gitShortSha"
         }
         // A fast build for testing on a phone: shrunk and optimised like a release (the debug
         // build is much slower), but with its own application id so it installs next to the
@@ -80,7 +88,7 @@ android {
         create("fast") {
             initWith(getByName("release"))
             applicationIdSuffix = ".fast"
-            versionNameSuffix = " FAST"
+            versionNameSuffix = " FAST $gitShortSha"
             signingConfig = theSigningConfig
             matchingFallbacks += listOf("release")
         }

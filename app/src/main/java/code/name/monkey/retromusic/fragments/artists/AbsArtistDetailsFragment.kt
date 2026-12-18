@@ -266,13 +266,16 @@ abstract class AbsArtistDetailsFragment : AbsMainActivityFragment(R.layout.fragm
                     )
                 }
                 val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
+                // Opens full height like a page (not a half-open drop-down panel).
                 sheet.setContentView(
                     list,
                     android.view.ViewGroup.LayoutParams(
                         android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                        (ctx.resources.displayMetrics.heightPixels * 0.85f).toInt()
+                        ctx.resources.displayMetrics.heightPixels
                     )
                 )
+                sheet.behavior.skipCollapsed = true
+                sheet.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
                 sheet.show()
             }
         } else {

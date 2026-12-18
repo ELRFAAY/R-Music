@@ -114,9 +114,15 @@ class HomeFragment :
             binding.coverGrid.setCovers(it, stacks)
         }
         // The wall fills the whole visible area; the lists start below it.
+        // First frame already at about the final height (it was 200 dp, then stretched: the wall visibly
+        // jumped in size and tilt), and the wall only starts drawing once the real height is in place.
+        binding.coverHeader.updateLayoutParams<ViewGroup.LayoutParams> {
+            height = resources.displayMetrics.heightPixels
+        }
         binding.container.doOnLayout {
             sizeCoverHeader()
             updateToolbarForScroll()
+            binding.coverGrid.doOnLayout { binding.coverGrid.settle() }
         }
         binding.container.setOnScrollChangeListener(
             androidx.core.widget.NestedScrollView.OnScrollChangeListener { _, _, _, _, _ ->
