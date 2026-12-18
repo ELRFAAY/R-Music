@@ -8,13 +8,9 @@ plugins {
     alias(libs.plugins.google.devtools.ksp)
 }
 
-// Short commit id, shown in the version name (About screen): tells which build is installed.
-val gitShortSha: String = try {
-    val proc = ProcessBuilder("git", "rev-parse", "--short", "HEAD").redirectErrorStream(true).start()
-    proc.inputStream.bufferedReader().readText().trim().ifEmpty { "dev" }
-} catch (e: Exception) {
-    "dev"
-}
+// Short commit id (set by GitHub Actions), shown in the version name (About screen): tells which build is
+// installed. An environment variable is used because starting `git` here is not allowed by the configuration cache.
+val gitShortSha: String = providers.environmentVariable("GITHUB_SHA").orNull?.take(7) ?: "dev"
 
 android {
     compileSdk = 36
