@@ -24,6 +24,11 @@ object AppWatchdog {
     @Volatile private var stalled = false
     private var started = false
 
+    /** Set by the music service: playing / song / queue, so each status line says what the player is doing. */
+    @Volatile var playerStatus: (() -> String)? = null
+    private const val STATUS_EVERY_MS = 10 * 60_000L
+    private var lastStatus = 0L
+
     fun start(context: Context) {
         if (started) return
         started = true
@@ -69,6 +74,11 @@ object AppWatchdog {
                 try {
                     main.post(beat)
                     Thread.sleep(INTERVAL_MS)
+                    val nowUp = SystemClock.uptimeMillis()
+                    if (nowUp - lastStatus >= STATUS_EVERY_MS) {
+                        lastStatus = nowUp
+                        logStatus(app, if (stalled) "UI FROZEN" else "ok")
+                    }
                     val gap = SystemClock.uptimeMillis() - lastBeat
                     if (gap > STALL_MS && !stalled) {
                         stalled = true
@@ -80,6 +90,28 @@ object AppWatchdog {
                 }
             }
         }, "r-watchdog").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
+    }
+
+    /** One line with the state of everything (also written when all is fine, so a gap in the log means the app was dead). */
+    fun logStatus(context: Context, ui: String) {
+        try {
+            val rt = Runtime.getRuntime()
+            val usedMb = (rt.totalMemory() - rt.freeMemory()) / 1048576
+            val maxMb = rt.maxMemory() / 1048576
+            val nativeMb = android.os.Debug.getNativeHeapAllocatedSize() / 1048576
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+            val mi = android.app.ActivityManager.MemoryInfo().also { am?.getMemoryInfo(it) }
+            val pm = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+            val bi = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val bat = bi?.let { it.getIntExtra("level", -1) * 100 / it.getIntExtra("scale", 100).coerceAtLeast(1) } ?: -1
+            val player = try { playerStatus?.invoke() } catch (_: Throwable) { null } ?: "service not running"
+            ServiceLog.add(
+                context,
+                "STATUS $ui | $player | heap ${usedMb}/${maxMb} MB, native ${nativeMb} MB, free RAM ${mi.availMem / 1048576} MB" +
+                    "${if (mi.lowMemory) " (LOW)" else ""} | screen ${if (pm?.isInteractive == true) "on" else "off"} | battery $bat% | threads ${Thread.activeCount()}"
+            )
+        } catch (_: Throwable) {
+        }
     }
 
     fun onMemory(context: Context, what: String) = ServiceLog.add(context, what)

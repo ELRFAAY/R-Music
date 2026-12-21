@@ -314,6 +314,11 @@ class MusicService : MediaBrowserServiceCompat(),
     override fun onCreate() {
         super.onCreate()
         recoverCheckpoint()
+        AppWatchdog.playerStatus = {
+            "player: ${if (isPlaying) "PLAYING" else "paused"} song='${currentSong.title}' pos=${songProgressMillis / 1000}s queue=${playingQueue.size}" +
+                " fg=$isForeground vocal=${code.name.monkey.retromusic.vocal.VocalSeparator.vocalMode}"
+        }
+        AppWatchdog.logStatus(this, "service created")
         code.name.monkey.retromusic.vocal.VocalSeparator.onStemReady = { songId ->
             uiThreadHandler?.post {
                 if (currentSong.id == songId && code.name.monkey.retromusic.vocal.VocalSeparator.vocalMode) {
@@ -726,6 +731,25 @@ class MusicService : MediaBrowserServiceCompat(),
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent != null && intent.action != null) {
+            val mustForeground = intent.getBooleanExtra(EXTRA_FOREGROUND, false)
+            ServiceLog.add(this, "command ${intent.action} (service was ${if (mustForeground) "started from the background" else "reached"})")
+            if (mustForeground && !isForeground) {
+                // startForegroundService() was used (headset button while the app is closed): Android kills
+                // the app if startForeground() is not called within seconds, whatever the command does.
+                try {
+                    if (VersionUtils.hasQ()) {
+                        startForeground(
+                            PlayingNotification.NOTIFICATION_ID, playingNotification!!.build(),
+                            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                        )
+                    } else {
+                        startForeground(PlayingNotification.NOTIFICATION_ID, playingNotification!!.build())
+                    }
+                    isForeground = true
+                } catch (e: Exception) {
+                    ServiceLog.add(this, "startForeground (button) refused: ${e.javaClass.simpleName}")
+                }
+            }
             serviceScope.launch {
                 restoreQueuesAndPositionIfNecessary()
                 when (intent.action) {
@@ -772,6 +796,18 @@ class MusicService : MediaBrowserServiceCompat(),
 
                     ACTION_PENDING_QUIT -> pendingQuit = true
                     TOGGLE_FAVORITE -> toggleFavorite()
+                }
+                if (mustForeground) {
+                    if (currentSong.id == -1L) {
+                        // nothing to play (empty queue): do not leave a dead foreground service behind
+                        ServiceLog.add(this@MusicService, "button pressed but the queue is empty: nothing to play")
+                        ServiceCompat.stopForeground(this@MusicService, ServiceCompat.STOP_FOREGROUND_REMOVE)
+                        isForeground = false
+                        stopSelf()
+                    } else {
+                        ServiceLog.add(this@MusicService, "button handled: playing=$isPlaying song='${currentSong.title}'")
+                        startForegroundOrNotify()
+                    }
                 }
             }
         }
@@ -1663,6 +1699,7 @@ class MusicService : MediaBrowserServiceCompat(),
         val TAG: String = MusicService::class.java.simpleName
         const val RETRO_MUSIC_PACKAGE_NAME = "code.name.monkey.retromusic"
         const val MUSIC_PACKAGE_NAME = "com.android.music"
+        const val EXTRA_FOREGROUND = "$RETRO_MUSIC_PACKAGE_NAME.extra_foreground"
         const val ACTION_TOGGLE_PAUSE = "$RETRO_MUSIC_PACKAGE_NAME.togglepause"
         const val ACTION_PLAY = "$RETRO_MUSIC_PACKAGE_NAME.play"
         const val ACTION_PLAY_PLAYLIST = "$RETRO_MUSIC_PACKAGE_NAME.play.playlist"

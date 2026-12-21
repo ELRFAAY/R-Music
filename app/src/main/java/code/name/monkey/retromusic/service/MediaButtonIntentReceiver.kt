@@ -159,6 +159,7 @@ class MediaButtonIntentReceiver : MediaButtonReceiver() {
             try {
                 context.startService(intent)
             } catch (e: Exception) {
+                intent.putExtra(MusicService.EXTRA_FOREGROUND, true)
                 ContextCompat.startForegroundService(context, intent)
             }
         }
