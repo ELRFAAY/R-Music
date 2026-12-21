@@ -23,6 +23,9 @@ class MediaStoreObserver(
 ) : ContentObserver(mHandler), Runnable {
 
     override fun onChange(selfChange: Boolean) {
+        // A library rescan changes the media store hundreds of times; the rescan asks for one reload
+        // itself when it is done, so do not reload the whole library for every file.
+        if (code.name.monkey.retromusic.util.LibraryRescan.scanning) return
         // if a change is detected, remove any scheduled callback
         // then post a new one. This is intended to prevent closely
         // spaced events from generating multiple refresh calls

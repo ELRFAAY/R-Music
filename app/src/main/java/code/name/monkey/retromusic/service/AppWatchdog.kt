@@ -73,8 +73,11 @@ object AppWatchdog {
         Thread({
             while (true) {
                 try {
-                    main.post(beat)
-                    Thread.sleep(INTERVAL_MS)
+                    // Screen off (phone in the pocket): nothing to watch, so no 2 s wake-ups all night.
+                    val screenOn = (app.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)
+                        ?.isInteractive != false
+                    if (screenOn) main.post(beat) else lastBeat = SystemClock.uptimeMillis()
+                    Thread.sleep(if (screenOn) INTERVAL_MS else 15_000L)
                     val nowUp = SystemClock.uptimeMillis()
                     if (nowUp - lastStatus >= STATUS_EVERY_MS) {
                         lastStatus = nowUp
