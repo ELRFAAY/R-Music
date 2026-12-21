@@ -34,6 +34,7 @@ class App : Application() {
         super.onCreate()
         instance = this
         logPreviousExits()
+        code.name.monkey.retromusic.service.AppWatchdog.start(this)
         code.name.monkey.retromusic.vocal.VocalSeparator.init(this)
         code.name.monkey.retromusic.util.IncognitoMode.refreshNotification(this)
 
@@ -134,5 +135,16 @@ class App : Application() {
             } catch (_: Throwable) {
             }
         }.start()
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        code.name.monkey.retromusic.service.AppWatchdog.onMemory(this, "LOW MEMORY warning from the system")
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_RUNNING_LOW && level != TRIM_MEMORY_UI_HIDDEN && level != TRIM_MEMORY_BACKGROUND)
+            code.name.monkey.retromusic.service.AppWatchdog.onMemory(this, "memory trim level $level")
     }
 }

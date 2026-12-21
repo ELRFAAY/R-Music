@@ -12,7 +12,7 @@ import java.util.Locale
  */
 object ServiceLog {
     private const val FILE = "service_log.txt"
-    private const val MAX_LINES = 120
+    private const val MAX_LINES = 300
 
     @Synchronized
     fun add(context: Context, message: String) {
