@@ -21,6 +21,7 @@ abstract class AudioManagerPlayback(val context: Context) : Playback {
     private val audioManager: AudioManager? = context.getSystemService()
     private var isPausedByTransientLossOfFocus = false
     private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
+        AudioMonitor.log("focus change $focusChange")
         when (focusChange) {
             AudioManager.AUDIOFOCUS_GAIN -> {
                 if (!isPlaying && isPausedByTransientLossOfFocus) {

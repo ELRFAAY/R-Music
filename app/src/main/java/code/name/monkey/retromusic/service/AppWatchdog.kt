@@ -33,6 +33,7 @@ object AppWatchdog {
         if (started) return
         started = true
         val app = context.applicationContext
+        AudioMonitor.start(app)
         val main = Handler(Looper.getMainLooper())
 
         // 1) uncaught exceptions: note them, then let the normal crash handling go on

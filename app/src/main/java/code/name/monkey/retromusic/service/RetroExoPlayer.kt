@@ -43,6 +43,7 @@ class RetroExoPlayer(context: Context) : AudioManagerPlayback(context), Player.L
 
     init {
         player.setWakeMode(C.WAKE_MODE_LOCAL)
+        AudioMonitor.watch(player)
     }
 
     /**
@@ -225,6 +226,7 @@ class RetroExoPlayer(context: Context) : AudioManagerPlayback(context), Player.L
 
     override fun onPlayerError(error: PlaybackException) {
         logE(error)
+        AudioMonitor.log("PLAYER ERROR ${error.errorCodeName}")
         isInitialized = false
         player.release()
         player = ExoPlayer.Builder(context)
@@ -232,6 +234,7 @@ class RetroExoPlayer(context: Context) : AudioManagerPlayback(context), Player.L
             .build()
         player.setWakeMode(C.WAKE_MODE_LOCAL)
         player.addListener(this)
+        AudioMonitor.watch(player)
         context.showToast(R.string.unplayable_file)
     }
 
