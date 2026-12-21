@@ -33,6 +33,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        logPreviousExits()
         code.name.monkey.retromusic.vocal.VocalSeparator.init(this)
         code.name.monkey.retromusic.util.IncognitoMode.refreshNotification(this)
 
@@ -89,5 +90,49 @@ class App : Application() {
         fun isProVersion(): Boolean {
             return true
         }
+    }
+
+    /**
+     * Android remembers why the previous runs of this app ended (low memory, crash, native crash, ANR,
+     * killed by the battery manager...). Write the new ones to the in-app log (Settings > R settings),
+     * so a freeze can be diagnosed without a computer.
+     */
+    private fun logPreviousExits() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return
+        Thread {
+            try {
+                val am = getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
+                val prefs = getSharedPreferences("exit_log", MODE_PRIVATE)
+                val last = prefs.getLong("last", 0L)
+                val exits = am.getHistoricalProcessExitReasons(packageName, 0, 8)
+                    .filter { it.timestamp > last }
+                    .sortedBy { it.timestamp }
+                val fmt = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
+                for (e in exits) {
+                    val reason = when (e.reason) {
+                        android.app.ApplicationExitInfo.REASON_CRASH -> "CRASH (Java)"
+                        android.app.ApplicationExitInfo.REASON_CRASH_NATIVE -> "CRASH (native)"
+                        android.app.ApplicationExitInfo.REASON_ANR -> "ANR (app not responding)"
+                        android.app.ApplicationExitInfo.REASON_LOW_MEMORY -> "KILLED: low memory"
+                        android.app.ApplicationExitInfo.REASON_SIGNALED -> "KILLED by signal ${e.status}"
+                        android.app.ApplicationExitInfo.REASON_USER_REQUESTED -> "closed by the user"
+                        android.app.ApplicationExitInfo.REASON_USER_STOPPED -> "force-stopped by the user"
+                        android.app.ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "KILLED: too many resources"
+                        android.app.ApplicationExitInfo.REASON_DEPENDENCY_DIED -> "dependency died"
+                        android.app.ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "init failure"
+                        android.app.ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "permission change"
+                        android.app.ApplicationExitInfo.REASON_EXIT_SELF -> "exit by the app itself"
+                        else -> "other (${e.reason})"
+                    }
+                    code.name.monkey.retromusic.service.ServiceLog.add(
+                        this,
+                        "PREVIOUS RUN ENDED ${fmt.format(java.util.Date(e.timestamp))}: $reason" +
+                            " | ${e.description ?: ""} | rss=${e.rss / 1024} MB importance=${e.importance}"
+                    )
+                }
+                if (exits.isNotEmpty()) prefs.edit().putLong("last", exits.last().timestamp).apply()
+            } catch (_: Throwable) {
+            }
+        }.start()
     }
 }
