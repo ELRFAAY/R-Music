@@ -754,3 +754,9 @@ Owner: the app made the new phone hot (top of the phone near the earpiece) altho
 - Still unexplored: `MusicService.updateAppWidgets` (`getAppWidgetIds` Binder call on the UI thread inside onAudioFocusChange; stacks in the owner's log), the Home wall animation when idle.
 - Not built (owner says when).
 
+## Session 59 (2026-12-22, branch r-00-5313): first log with HIGH CPU lines; log writer made cheap (written; CI not run; not tested on a phone)
+Owner's log from build 50991641044 (S58, 09:05 to 10:45, no CPU kill in 1 h 40 min). `HIGH CPU` lines: (1) at app start 85% / 40% of a core, busiest RenderThread (drawing) + `pool-2-thread-1` (our background pool, library load) = start-up cost; (2) 09:16 to 09:45 with the screen OFF while music played in the pocket (Bluetooth earbuds): 12 to 35% of a core, busiest `MediaCodec_loop` + `ExoPlayer:Playb` = the decoder of ExoPlayer. `RetroExoPlayer` is the UPSTREAM Retro Music player (the fork only added `AudioMonitor.watch(player)`), so the decoding cost is not our code; upstream Retro Music with ExoPlayer decodes in the app process as well. No Season/wall/rescan/vocal thread showed up as busy.
+- Found ours: `ServiceLog.add` read the whole file (300 lines) and REWROTE it for every line, synchronously on the caller thread (stacks in the log: `a.onAudioFocusChange:32` stuck in file read / `Linux.access`). Now append-only on one background low-priority thread, trimmed only above 48 KB; `read()` flushes the queue first; `addNow` (synchronous) only for the CRASH line in `AppWatchdog`.
+- IDEA not done (needs owner OK): enable ExoPlayer audio offload while the screen is OFF (media3 1.6.1, `TrackSelectionParameters.audioOffloadPreferences`, speed must be 1.0, no equalizer) so the DSP decodes and the CPU sleeps; it is the biggest possible saving for pocket playback. Risks: gapless / effects on some phones.
+- Not built.
+

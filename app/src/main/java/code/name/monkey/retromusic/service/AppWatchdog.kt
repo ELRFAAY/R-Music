@@ -40,7 +40,7 @@ object AppWatchdog {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             try {
-                ServiceLog.add(app, "CRASH on thread '${t.name}': ${e.javaClass.simpleName}: ${e.message} | ${frames(e.stackTrace)}")
+                ServiceLog.addNow(app, "CRASH on thread '${t.name}': ${e.javaClass.simpleName}: ${e.message} | ${frames(e.stackTrace)}")
             } catch (_: Throwable) {
             }
             previous?.uncaughtException(t, e)
