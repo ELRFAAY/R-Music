@@ -760,3 +760,10 @@ Owner's log from build 50991641044 (S58, 09:05 to 10:45, no CPU kill in 1 h 40 m
 - IDEA not done (needs owner OK): enable ExoPlayer audio offload while the screen is OFF (media3 1.6.1, `TrackSelectionParameters.audioOffloadPreferences`, speed must be 1.0, no equalizer) so the DSP decodes and the CPU sleeps; it is the biggest possible saving for pocket playback. Risks: gapless / effects on some phones.
 - Not built.
 
+## Session 60 (2026-12-22, branch r-00-5313): home wall redraws at ~30 fps instead of every screen refresh (written; CI not run; not tested on a phone)
+Owner: the heat problem is parked (the phone was in use, not in the pocket); he wants the home "wall" (`TiltedCoverGridView`, he calls it the display list) lighter and better, and asked to look at how a PC-games-on-Android emulator app does its game wall (he named it "درويد ديك"; I could not identify it for sure: GameHub / GameNative / Winlator are the candidates; asked him which one).
+- Found: `onDraw` ended with `postInvalidateOnAnimation()`, i.e. the whole rotated grid (all columns x rows bitmaps) was redrawn on EVERY vsync (120 Hz on the owner's phone) although the drift is only ~27 dp/s. Now `postInvalidateDelayed(30)` (about 30 fps). Motion uses dt, so speed is unchanged.
+- Already done earlier (S51): placeholder tiles instead of a black start, no per-card clipPath for the square shape, rounded LRU cache of covers.
+- Ideas not done: draw each column to a cached bitmap/RenderNode and only translate it (needs care with the rotation and selection marks); skip tiles outside the rotated view; smaller cover bitmaps (decode at tile size) to cut memory and GPU sampling.
+- Not built.
+

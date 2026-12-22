@@ -210,6 +210,7 @@ class TiltedCoverGridView @JvmOverloads constructor(
     }
     /** The reference video drifts at about 27 dp/s where the setting says 20: scale so the setting keeps its meaning. */
     private val SPEED_SCALE = 1.35f
+    private val FRAME_DELAY_MS = 30L // ~30 fps (+ draw time)
     private var lastFrameNanos = 0L
     private val density = resources.displayMetrics.density
 
@@ -492,7 +493,10 @@ class TiltedCoverGridView @JvmOverloads constructor(
                 offsetPx += speedDpPerSec * SPEED_SCALE * density * dt
             }
             lastFrameNanos = now
-            postInvalidateOnAnimation()
+            // Battery: the wall drifts only ~30 dp per second, so redrawing it on every screen refresh
+            // (120 times a second on this kind of phone) changes nothing the eye can see but keeps the GPU
+            // and RenderThread busy. 30 frames a second look the same.
+            postInvalidateDelayed(FRAME_DELAY_MS)
         } else {
             lastFrameNanos = 0L
             if (fading) postInvalidateOnAnimation()
