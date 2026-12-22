@@ -60,6 +60,35 @@ object AppWatchdog {
         } catch (_: Throwable) {
         }
 
+        // 2b) CPU watch: every minute compare the process CPU time; if the app burns more than 12% of one core
+        // for a minute, log WHICH threads did it (so a hot phone can be explained from the in-app log).
+        Thread({
+            var lastCpu = android.os.Process.getElapsedCpuTime()
+            var lastWall = SystemClock.elapsedRealtime()
+            var lastLogged = 0L
+            var prevThreads = threadCpu()
+            while (true) {
+                try {
+                    Thread.sleep(60_000L)
+                    val cpu = android.os.Process.getElapsedCpuTime()
+                    val wall = SystemClock.elapsedRealtime()
+                    val pct = (cpu - lastCpu) * 100 / (wall - lastWall).coerceAtLeast(1)
+                    val cur = threadCpu()
+                    if (pct >= 12 && wall - lastLogged >= 5 * 60_000L) {
+                        lastLogged = wall
+                        val top = cur.map { (k, v) -> k to (v - (prevThreads[k] ?: 0L)) }
+                            .sortedByDescending { it.second }.take(3)
+                            .joinToString(", ") { "${it.first.substringAfter('|')} ${it.second * 10 / 600}%" }
+                        ServiceLog.add(app, "HIGH CPU: app used $pct% of a core in the last minute | busiest threads: $top | ${(app.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.isInteractive.let { if (it == true) "screen on" else "screen off" }}")
+                    }
+                    lastCpu = cpu; lastWall = wall; prevThreads = cur
+                } catch (_: InterruptedException) {
+                    return@Thread
+                } catch (_: Throwable) {
+                }
+            }
+        }, "r-cpuwatch").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
+
         // 3) UI thread watchdog
         val mainThread = Looper.getMainLooper().thread
         val beat = Runnable {
@@ -94,6 +123,24 @@ object AppWatchdog {
                 }
             }
         }, "r-watchdog").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
+    }
+
+    /** CPU ticks (utime+stime, 1 tick = 10 ms) per thread of this process, keyed "tid|name". */
+    private fun threadCpu(): Map<String, Long> {
+        val out = HashMap<String, Long>()
+        try {
+            java.io.File("/proc/self/task").listFiles()?.forEach { d ->
+                try {
+                    val st = java.io.File(d, "stat").readText()
+                    val name = st.substringAfter('(').substringBeforeLast(')')
+                    val f = st.substringAfterLast(')').trim().split(' ')
+                    out["${d.name}|$name"] = (f[11].toLongOrNull() ?: 0L) + (f[12].toLongOrNull() ?: 0L)
+                } catch (_: Throwable) {
+                }
+            }
+        } catch (_: Throwable) {
+        }
+        return out
     }
 
     /** One line with the state of everything (also written when all is fine, so a gap in the log means the app was dead). */

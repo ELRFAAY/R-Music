@@ -43,6 +43,7 @@ internal class SeasonSceneView(context: Context, season: Season, treeState: Int?
     private val ticker = object : Runnable {
         override fun run() {
             if (!running) return
+            if (windowVisibility != View.VISIBLE) return
             invalidate()
             postDelayed(this, FRAME_MS)
         }
@@ -83,6 +84,16 @@ internal class SeasonSceneView(context: Context, season: Season, treeState: Int?
             removeCallbacks(ticker)
         } else if (running) {
             removeCallbacks(ticker)
+            lastNanos = 0L
+            postDelayed(ticker, FRAME_MS)
+        }
+    }
+
+    /** App in the background / another screen on top: no animation at all (battery). */
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        removeCallbacks(ticker)
+        if (visibility == View.VISIBLE && running) {
             lastNanos = 0L
             postDelayed(ticker, FRAME_MS)
         }

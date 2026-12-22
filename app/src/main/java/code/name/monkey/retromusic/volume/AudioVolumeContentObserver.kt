@@ -28,11 +28,19 @@ class AudioVolumeContentObserver internal constructor(
     private val mAudioManager: AudioManager?
     private val mAudioStreamType: Int
     private var mLastVolume: Float
+    private var lastCheck = 0L
+    private var maxVolumeCache = -1
 
     /** Depending on the handler this method may be executed on the UI thread  */
     override fun onChange(selfChange: Boolean, uri: Uri?) {
         if (mAudioManager != null && mListener != null) {
-            val maxVolume = mAudioManager.getStreamMaxVolume(mAudioStreamType)
+            // R: this observer watches ALL system settings, so it fires a lot; each call is a Binder
+            // round trip on the UI thread. Ignore bursts and ask for the max volume only once.
+            val now = android.os.SystemClock.uptimeMillis()
+            if (now - lastCheck < 250L) return
+            lastCheck = now
+            if (maxVolumeCache < 0) maxVolumeCache = mAudioManager.getStreamMaxVolume(mAudioStreamType)
+            val maxVolume = maxVolumeCache
             val currentVolume = mAudioManager.getStreamVolume(mAudioStreamType)
             if (currentVolume.toFloat() != mLastVolume) {
                 mLastVolume = currentVolume.toFloat()

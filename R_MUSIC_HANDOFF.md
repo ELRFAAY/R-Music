@@ -746,3 +746,11 @@ New log (12-21 16:30 to 12-22 08:08, before the Session 56 build was installed).
 - `AudioMonitor`: its callbacks run on their own `HandlerThread` (not the main looper) and "sounds on the phone" is logged at most once per 20 s (system sounds flapped [] / [1] every few seconds, each time costing a Binder call `am.mode` on the UI thread).
 - NEXT: owner installs the new build and sends the service log again after pocket time. Still unexplored: `AudioVolumeContentObserver` (queries AudioManager on the UI thread at every volume change), `MusicService.updateAppWidgets` (`getAppWidgetIds` Binder call from the audio-focus path), and doing the `MediaSession.setPlaybackState` calls from a background thread. A system that stalls Binder for minutes is not something the app can fix, only avoid waiting on it from the UI thread.
 
+## Session 58 (2026-12-22, branch r-00-5313): "find who burns the CPU" tool + two small battery fixes (written; CI not run; not tested on a phone)
+Owner: the app made the new phone hot (top of the phone near the earpiece) although the battery screen only showed 3.5%; the old phone was ruined by this app, so he wants a final fix. Session 56/57 already throttled the rescan, audio monitor and MediaStoreObserver. I did NOT repeat those. New:
+- `AppWatchdog`: new daemon thread `r-cpuwatch`. Every 60 s it compares the process CPU time; if the app used >=12% of a core it writes (at most every 5 min) `HIGH CPU: app used N% of a core in the last minute | busiest threads: name x%, ... | screen on/off` using /proc/self/task/*/stat. So the next log names the thread that is hot (RenderThread = drawing/animation, ExoPlayer/media threads, Thread-N = our own background work, etc.). Please read these lines first when the owner sends the next log.
+- `SeasonSceneView`: the 30 fps ticker now also stops when the window is not visible (app in the background / covered) and restarts when visible again.
+- `AudioVolumeContentObserver`: it is registered on ALL system settings, and every change did two Binder calls on the UI thread; now ignores bursts (<250 ms) and reads the max volume once.
+- Still unexplored: `MusicService.updateAppWidgets` (`getAppWidgetIds` Binder call on the UI thread inside onAudioFocusChange; stacks in the owner's log), the Home wall animation when idle.
+- Not built (owner says when).
+
