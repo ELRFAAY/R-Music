@@ -767,3 +767,8 @@ Owner: the heat problem is parked (the phone was in use, not in the pocket); he 
 - Ideas not done: draw each column to a cached bitmap/RenderNode and only translate it (needs care with the rotation and selection marks); skip tiles outside the rotated view; smaller cover bitmaps (decode at tile size) to cut memory and GPU sampling.
 - Not built.
 
+## Owner decisions 2026-12-22 10:56 (logged only)
+- PARKED by the owner, do NOT work on it now: the audio-offload idea (ExoPlayer decode on the DSP while the screen is off) and the hot-phone investigation (his phone was in use, not in the pocket; the part above the earpiece was hot). Keep the `HIGH CPU` log lines; look at them only if he brings it up again.
+- Active: the home wall (lighter + better, no black start). Waiting for him to say which app he meant by "درويد ديك" (GameHub / GameNative / Winlator?).
+- One build of the branch tip was started after this entry (covers S58 CPU watch, S59 log writer, S60 wall at 30 fps).
+
