@@ -29,13 +29,16 @@ object AudioMonitor {
     private var underruns = 0
     private var lastUnderrunLine = 0L
 
+    @Volatile private var lastPlaybackLogAt = 0L
+
     fun start(context: Context) {
         if (app != null) return
         val c = context.applicationContext
         app = c
         try {
             val am = c.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            val main = Handler(Looper.getMainLooper())
+            // Own thread: these callbacks fire for every sound of every app, they must not use the UI thread.
+            val main = Handler(android.os.HandlerThread("r-audio-monitor").apply { start() }.looper)
 
             am.registerAudioDeviceCallback(object : AudioDeviceCallback() {
                 override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = devices("added", added)
@@ -57,6 +60,10 @@ object AudioMonitor {
                         val now = configs.map { it.audioAttributes.usage }.sorted().joinToString()
                         if (now == lastPlayback) return
                         lastPlayback = now
+                        // at most one line per 20 s: system sounds flap [] / [1] every few seconds
+                        val t = android.os.SystemClock.elapsedRealtime()
+                        if (t - lastPlaybackLogAt < 20_000) return
+                        lastPlaybackLogAt = t
                         log("sounds on the phone: [$now] | mode ${am.mode}")
                     }
                 }, main)

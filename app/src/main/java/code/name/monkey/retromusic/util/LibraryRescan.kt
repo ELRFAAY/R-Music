@@ -118,13 +118,22 @@ object LibraryRescan {
         val tried = HashSet<String>()
         if (triedFile.exists()) runCatching { triedFile.forEachLine { tried.add(it) } }
 
+        val pm = ctx.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+        // Quiet phone only: screen on and no battery saver. The walk itself is slowed down on purpose:
+        // the system kills a background app that uses more than about a quarter of a core for 5 minutes
+        // ("excessive cpu usage", seen twice in the owner's log, 5 to 10 minutes after a start).
+        fun calm() = pm == null || (pm.isInteractive && !pm.isPowerSaveMode)
+
         val missing = ArrayList<String>()
+        var visited = 0
         fun walk(dir: File, depth: Int) {
             if (depth > 8 || missing.size >= MAX_PER_RUN) return
+            if (!calm()) throw StoppedEarly()
             val list = dir.listFiles() ?: return
             if (list.any { it.name == ".nomedia" }) return
             for (f in list) {
                 if (missing.size >= MAX_PER_RUN) return
+                if (++visited % 100 == 0) Thread.sleep(25)
                 if (f.name.startsWith(".")) continue
                 if (f.isDirectory) {
                     if (depth == 0 && f.name.equals("Android", ignoreCase = true)) continue
@@ -136,14 +145,18 @@ object LibraryRescan {
                 }
             }
         }
-        walk(Environment.getExternalStorageDirectory(), 0)
+        try {
+            walk(Environment.getExternalStorageDirectory(), 0)
+        } catch (e: StoppedEarly) {
+            code.name.monkey.retromusic.service.ServiceLog.add(ctx, "library rescan paused while looking for files (screen off or battery saver)")
+            return -1
+        }
         if (missing.isEmpty()) return 0
 
-        val pm = ctx.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
         var sent = 0
         for (batch in missing.chunked(BATCH)) {
             // Quiet phone only: screen on and no battery saver. Otherwise stop and try again later.
-            if (pm != null && (!pm.isInteractive || pm.isPowerSaveMode)) {
+            if (!calm()) {
                 remember(triedFile, tried)
                 code.name.monkey.retromusic.service.ServiceLog.add(ctx, "library rescan paused after $sent files (screen off or battery saver)")
                 return -1
@@ -159,6 +172,8 @@ object LibraryRescan {
         code.name.monkey.retromusic.service.ServiceLog.add(ctx, "library rescan: $sent unindexed files handed to the scanner")
         return sent
     }
+
+    private class StoppedEarly : RuntimeException()
 
     private fun remember(file: File, tried: Set<String>) {
         runCatching {
